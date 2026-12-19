@@ -1,6 +1,7 @@
 // Efeitos gerados na hora com Web Audio e duas trilhas em loop: aventura (estrada) e intima (mesa e conversas).
 let ctx, saida, ruido, ligado = true, comMusica = true;
-const trilhas = {};
+const trilhas = {}, vozes = {};
+let narrando;
 const EMENDA = 5; // segundos em que o fim da trilha se mistura com o começo
 
 const fundo = {};
@@ -46,10 +47,13 @@ async function carregarTrilha(nome) {
   } catch (e) { console.warn('Trilha indisponível:', nome, e); } // sem música o jogo segue
 }
 
+const carregarVoz = arquivo => (vozes[arquivo] ??= fetch(arquivo).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
+  .catch(e => { console.warn('Narração indisponível:', arquivo, e); delete vozes[arquivo]; })); // sem áudio ficam as legendas
+
 // Qual trilha e em que altura: baixa durante a leitura e a conversa, alta quando o grupo está jogando.
 function mixagem({ tipo, etapa, depoisDaCorrida, partindo }) {
   const intima = etapa === 2 || depoisDaCorrida || ['conversar', 'responder', 'fim'].includes(tipo);
-  const altura = partindo ? 0.7 : { sala: 0.5, ler: 0.13, ramos: 0.15, conversar: 0.13, responder: 0.3, clima: 0.32, pao: 0.42, corrida: 0.62, fim: 0.5 }[tipo] ?? 0.2;
+  const altura = partindo ? 0.7 : { sala: 0.5, abertura: 0.17, ler: 0.13, ramos: 0.15, conversar: 0.13, responder: 0.3, clima: 0.32, pao: 0.42, corrida: 0.62, fim: 0.5 }[tipo] ?? 0.2;
   return { aventura: intima ? 0 : altura, intima: intima ? altura : 0 };
 }
 
@@ -82,6 +86,16 @@ export const som = {
   },
   alternar() { som.ligar(); ligado = !ligado; saida?.gain.setTargetAtTime(ligado ? 0.8 : 0, ctx.currentTime, 0.1); return ligado; },
   alternarMusica() { som.ligar(); comMusica = !comMusica; if (som.ultima) som.cena(som.ultima); return comMusica; },
+  preparar(arquivo) { if (ctx && arquivo) carregarVoz(arquivo); },
+  // Narração: avisa quando começou de verdade, para a legenda e a câmera andarem junto com a voz.
+  async narrar(arquivo) {
+    som.calar();
+    if (!ctx) return;
+    const esta = (narrando = {}), audio = await Promise.race([carregarVoz(arquivo), new Promise(r => setTimeout(r, 4000))]);
+    if (!audio || narrando !== esta) return;
+    esta.fonte = ctx.createBufferSource(); esta.fonte.buffer = audio; esta.fonte.connect(ctx.destination); esta.fonte.start();
+  },
+  calar() { narrando?.fonte?.stop(); narrando = null; },
   toque(nome, n) { if (ctx && ligado) TOQUES[nome](n); },
   // Ambiente de cada momento, sempre baixo para não competir com quem lê.
   cena(c) {

@@ -77,6 +77,7 @@ const telas = {
       h('button.acao', 'Entrar no mapa'))];
   },
   sala: eu => [h('img.previa', { src: foto, alt: '' }), h('h2', `${eu.nome}, você está no mapa`), h('p', 'Procure a sua foto na tela. A caminhada começa quando todos entrarem.')],
+  abertura: () => [h('h2', 'Olhem para a tela principal'), h('p', 'A história vai começar.')],
   ler: (eu, e) => {
     const [voz, texto] = falaDe(s), leitor = leitorDe(s);
     if (leitor?.id === id) return [
@@ -183,7 +184,7 @@ function desenhar() {
     && h('div.reacoes', ['Amém', 'Isso me tocou', 'Quero falar'].map((t, i) => botao(t, () => ({ tipo: 'reagir', ramo: i, em: undefined }), '.leve')));
   const controles = lidera && (tipo === 'sala'
     ? botao('Começar a caminhada', () => ({ tipo: 'comecar' }))
-    : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'ler' ? 'Pular esta fala' : ['clima', 'pao', 'corrida'].includes(tipo) || s.palpite ? 'Seguir sem esperar' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
+    : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'abertura' ? 'Pular a abertura' : tipo === 'ler' ? 'Pular esta fala' : ['clima', 'pao', 'corrida'].includes(tipo) || s.palpite ? 'Seguir sem esperar' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
   const relogio = lidera && tipo === 'conversar' && h('p.suave', { id: 'relogio' });
   app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), reacoes || '', relogio || '', controles || '');
   marcarTempo();

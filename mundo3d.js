@@ -191,15 +191,16 @@ export function criarMundo(tela, aoProjetar) {
   const MESA = ESTACOES[2].clone().add(V(3.2, 0, -1.6)); MESA.y = altura(MESA.x, MESA.z) + 0.12;
   let fogueira;
   const paes = [];
+  const ASSENTOS = [[-6.7, 2.2], [-4.3, 2.8], [-1.9, 3.3], [1.9, 3.3], [4.3, 2.8], [6.7, 2.2]];
   const luzMesa = new THREE.PointLight('#ffb35c', 0, 22, 1.6);
   {
     const g = new THREE.Group(); g.position.copy(MESA); cena.add(g);
-    poe(g, caixa(10, 2, 7.6), T.pedraEsc, 0, -1.02, 0);
-    poe(g, caixa(10, 4.4, 0.5), T.cal, 0, 2.1, -3.7);
-    poe(g, caixa(0.5, 4.4, 5.4), T.cal, -5, 2.1, -1.2); poe(g, caixa(0.5, 4.4, 5.4), T.cal, 5, 2.1, -1.2);
-    poe(g, caixa(10.6, 0.35, 2.2), T.telha, 0, 4.45, -3);
-    for (const x of [-3, 3]) poe(g, caixa(1, 1.1, 0.12), janela, x, 2.6, -3.42, false);
-    for (const x of [-4, -2, 0, 2, 4]) poe(g, caixa(0.18, 0.2, 3), T.madeira, x, 4.2, -2.4);
+    poe(g, caixa(16.5, 2, 9), T.pedraEsc, 0, -1.02, 0);
+    poe(g, caixa(13, 4.4, 0.5), T.cal, 0, 2.1, -3.7);
+    poe(g, caixa(0.5, 4.4, 5.4), T.cal, -6.4, 2.1, -1.2); poe(g, caixa(0.5, 4.4, 5.4), T.cal, 6.4, 2.1, -1.2);
+    poe(g, caixa(13.6, 0.35, 2.2), T.telha, 0, 4.45, -3);
+    for (const x of [-4, 4]) poe(g, caixa(1, 1.1, 0.12), janela, x, 2.6, -3.42, false);
+    for (const x of [-5.2, -2.6, 0, 2.6, 5.2]) poe(g, caixa(0.18, 0.2, 3), T.madeira, x, 4.2, -2.4);
     poe(g, cil(1.55, 1.55, 0.18, 14), T.madeira, 0, 0.95, 0); poe(g, cil(0.3, 0.5, 0.9, 8), T.madeira, 0, 0.45, 0);
     const meiaBola = lado => { const m = poe(g, new THREE.SphereGeometry(0.62, 12, 8, lado > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI), T.pao, 0, 1.2, 0.2); m.scale.set(1.25, 0.62, 0.95); return m; };
     paes.push(meiaBola(1), meiaBola(-1));
@@ -400,7 +401,8 @@ export function criarMundo(tela, aoProjetar) {
   }
 
   // ---------- alvo da animação ----------
-  const alvo = { tipo: 'sala', etapa: 0, t: PARADAS[0], acesos: [], dia: 0, comp: false, lista: [], vez: [], donos: [], fila: false, local: 0, fala: 0, corrida: null, ceu: [0, 0, 0, 0], segurando: 0, partido: false };
+  let planoAtual, tPlano = 0;
+  const alvo = { tipo: 'sala', plano: null, etapa: 0, t: PARADAS[0], acesos: [], dia: 0, comp: false, lista: [], vez: [], donos: [], fila: false, local: 0, fala: 0, corrida: null, ceu: [0, 0, 0, 0], segurando: 0, partido: false };
   let frente = PARADAS[0], longe = PARADAS[0], visao = false, giro = 0, inclina = 0, zoom = 1, arrasto = null, larg = 1, alt = 1, tempo = 0, noite = 0;
   const olhar = naTrilha(0.03), cam = { dist: 24, inc: 0.6, y: 0, x: 0 };
 
@@ -431,8 +433,9 @@ export function criarMundo(tela, aoProjetar) {
     if (alvo.corrida) return naTrilha(lerp(0.97, PARADAS[4] + 0.05, alvo.corrida[id] || 0) + (i * 0.5) / COMP, (i / Math.max(1, n - 1) - 0.5) * 2.6);
     if (alvo.fila) return naTrilha(frente - (i * 2.55) / COMP, i % 2 ? 0.9 : -0.9);
     if (etapa === 2) {
-      const a = Math.PI * (1.08 - (1.16 * (i + 0.5)) / n), raio = n > 5 ? 3.5 : 2.9;
-      return V(MESA.x + Math.cos(a) * raio * 1.2, 0, MESA.z + Math.sin(a) * raio * 0.85);
+      // Meia-lua na frente da mesa, aberta o bastante para nenhum rosto tampar outro.
+      const u = clamp(2.5 + (i - (n - 1) / 2) * Math.min(1, 5 / Math.max(1, n - 1)), 0, 5), q = Math.min(4, u | 0), [a, b] = [ASSENTOS[q], ASSENTOS[q + 1]];
+      return V(MESA.x + lerp(a[0], b[0], u - q), 0, MESA.z + lerp(a[1], b[1], u - q));
     }
     const meio = (n - 1) / 2, passo = Math.min(2.9, 16 / n);
     return ESTACOES[etapa].clone().add(V((i - meio) * passo, 0, 1.1 - 0.09 * (i - meio) ** 2 + (n > 5 && i % 2 ? -1.3 : 0)));
@@ -455,7 +458,7 @@ export function criarMundo(tela, aoProjetar) {
     noite = lerp(noite, d.noite, k(0.5));
     estrelas.material.uniforms.f.value = Math.max(0, noite - 0.3); estrelas.material.uniforms.t.value = tempo;
     T.nuvem.opacity = 0.9 - noite * 0.65; janela.emissiveIntensity = noite * 1.6;
-    luzMesa.intensity = lerp(luzMesa.intensity, noite > 0.5 ? ((alvo.etapa === 2 ? 20 : 9) + (alvo.tipo === 'pao' ? alvo.segurando * 12 : 0) + brilhoPao * 55) * (1 + 0.05 * Math.sin(tempo * 7)) : 0, k(1));
+    luzMesa.intensity = lerp(luzMesa.intensity, noite > 0.5 ? ((alvo.etapa === 2 ? 10 : 6) + (alvo.tipo === 'pao' ? alvo.segurando * 8 : 0) + brilhoPao * 40) * (1 + 0.05 * Math.sin(tempo * 7)) : 0, k(1));
 
     for (const c of casas) { c.luz = lerp(c.luz, c.t <= longe + 0.004 ? 1 : 0, k(3)); c.mat.emissiveIntensity = c.luz * (0.45 + noite * 0.3); }
     for (const p of postes) { p.luz = lerp(p.luz, p.t <= longe + 0.004 ? 1 : 0, k(3)); p.vidro.emissiveIntensity = p.luz * 1.7; p.h.material.opacity = p.luz * (0.28 + noite * 0.5); }
@@ -491,7 +494,7 @@ export function criarMundo(tela, aoProjetar) {
       const anda = dd > 0.12, vez = alvo.vez.includes(x.id);
       p.anda = lerp(p.anda, anda ? 1 : 0, k(8)); p.passo += dt * (alvo.corrida ? 14 : 9);
       if (anda && !calmo && Math.floor(p.passo / Math.PI) !== p.batida) { p.batida = Math.floor(p.passo / Math.PI); levantarPo(p.pos); } p.salto = Math.max(0, p.salto - dt * 1.1);
-      const piso = Math.hypot(p.pos.x - MESA.x, p.pos.z - MESA.z) < 4.6 ? MESA.y : altura(p.pos.x, p.pos.z);
+      const piso = Math.hypot(p.pos.x - MESA.x, p.pos.z - MESA.z) < 7.6 ? Math.max(MESA.y, altura(p.pos.x, p.pos.z)) : altura(p.pos.x, p.pos.z);
       p.pos.y = lerp(p.pos.y, piso, k(9));
       const pulo = (anda && !calmo ? Math.abs(Math.sin(p.passo)) * 0.26 : 0) + (p.salto > 0 ? Math.abs(Math.sin(p.salto * Math.PI * 2)) * 1.5 : 0);
       p.g.position.set(p.pos.x, p.pos.y + 0.1 + pulo, p.pos.z);
@@ -510,13 +513,28 @@ export function criarMundo(tela, aoProjetar) {
     // companheiro
     const c = alvo.fila ? naTrilha(Math.min(1, frente + 2.6 / COMP)) : alvo.local === 2 ? MESA.clone().add(V(0, 0.5, -2)) : ESTACOES[alvo.local].clone().add(alvo.local === 3 ? V(0.6, 2.6, -1.4) : V(Math.min(alvo.lista.length, 5) * 1.2 + 1.5, 0, 0.6));
     companheiro.position.lerp(V(c.x, c.y + 2 + Math.sin(tempo * 1.4) * 0.16, c.z), k(1.6));
-    const op = alvo.comp ? 1 : 0; nucleoC.material.opacity = lerp(nucleoC.material.opacity, op, k(1.4)); auraC.material.opacity = nucleoC.material.opacity * (0.6 + noite * 0.3); luzC.intensity = nucleoC.material.opacity * (4 + noite * 8);
+    const op = alvo.comp ? 1 : 0, manso = alvo.local === 2 ? 0.25 : 1; nucleoC.material.opacity = lerp(nucleoC.material.opacity, op, k(1.4)); auraC.material.opacity = nucleoC.material.opacity * (0.6 + noite * 0.3) * (manso < 1 ? 0.45 : 1); luzC.intensity = nucleoC.material.opacity * (4 + noite * 8) * manso;
 
     // câmera
     const geral = visao || fim, emPe = larg < alt;
     let foco, dist, inc, ang = 0;
     const n6 = Math.min(6, alvo.lista.length), leitor = peoes.get(alvo.vez[0]);
     if (geral) { foco = fim && !visao ? ESTACOES[3].clone().add(V(6, 6, -2)) : V(0, 0, -6); dist = fim && !visao ? 54 : 106; inc = fim && !visao ? 0.2 : 0.62; }
+    else if (alvo.plano) {
+      // Abertura: cada plano começa num enquadramento e segue se movendo devagar.
+      if (planoAtual !== alvo.plano) { planoAtual = alvo.plano; tPlano = 0; }
+      const t = calmo ? 0 : (tPlano += dt), q = Math.min(1, t / 12);
+      [foco, dist, inc, ang] = {
+        mapa: () => [V(0, 0, -6), 100 - q * 8, 0.5, -0.12 + q * 0.2],
+        cidade: () => [V(-49, 2, -7), 46 - q * 12, 0.36 + q * 0.06, 0.45 - q * 0.5],
+        estrada: () => [naTrilha(0.12 + q * 0.24).add(V(0, 1, -1)), 38, 0.4, -0.35 + q * 0.3],
+        companhia: () => [naTrilha(0.13 + q * 0.05).add(V(0, 1.2, 0)), 26, 0.3, 0.25],
+        escrituras: () => [ESTACOES[1].clone().add(V(0.9, 1.4, -4)), 32 - q * 6, 0.3, 0.3 - q * 0.3],
+        mesa: () => [MESA.clone().add(V(0, 1.4, -0.6)), 26 - q * 12, 0.36, 0.2 - q * 0.2],
+        noite: () => [naTrilha(0.92 - q * 0.6).add(V(0, 1, 0)), 46, 0.42, -0.3],
+        grupo: () => [naTrilha(0.12).add(V(0, 1.4, 0)), 30 - q * 7, 0.36, 0.1 + q * 0.15],
+      }[alvo.plano]();
+    }
     else if (alvo.tipo === 'sala') { foco = naTrilha(0.11); dist = 36; inc = 0.42; }
     else if (alvo.corrida) {
       const xs = Object.values(alvo.corrida), min = Math.min(...xs), max = Math.max(...xs), tt = x => lerp(0.97, PARADAS[4] + 0.05, x);
@@ -534,9 +552,10 @@ export function criarMundo(tela, aoProjetar) {
       if (plano === 2) { dist *= 0.95; inc = 0.27; ang = alvo.local === 2 ? -0.15 : -0.5; }
       if (plano === 3) { dist *= 1.4; inc = 0.66; ang = 0.22; }
     }
+    const naSala = alvo.tipo === 'sala' && !alvo.plano;
     cam.ang = lerp(cam.ang || 0, ang, k(1.1));
     olhar.lerp(foco, k(1.3)); cam.dist = lerp(cam.dist, dist * (emPe ? 1.45 : 1) * zoom, k(1.2)); cam.inc = lerp(cam.inc, inc, k(1.2));
-    cam.x = lerp(cam.x, alvo.tipo === 'sala' && !emPe ? 0.19 : 0, k(1.5)); cam.y = lerp(cam.y, alvo.tipo === 'sala' ? (emPe ? 0.2 : 0) : 0.085, k(1.5));
+    cam.x = lerp(cam.x, naSala && !emPe ? 0.19 : 0, k(1.5)); cam.y = lerp(cam.y, naSala ? (emPe ? 0.2 : 0) : 0.085, k(1.5));
     const g = cam.ang + giro + (calmo ? 0 : Math.sin(tempo * 0.12) * 0.05), n = clamp(cam.inc + inclina, 0.16, 1.3);
     camera.position.set(olhar.x + Math.sin(g) * Math.cos(n) * cam.dist, olhar.y + 1 + Math.sin(n) * cam.dist, olhar.z + Math.cos(g) * Math.cos(n) * cam.dist);
     camera.lookAt(olhar.x, olhar.y + 1, olhar.z);
@@ -582,7 +601,7 @@ export function criarMundo(tela, aoProjetar) {
       Object.assign(alvo, novo);
       const { tipo, etapa, progresso } = alvo;
       alvo.t = tipo === 'sala' ? PARADAS[0] : etapa > 2 ? 1 : lerp(PARADAS[etapa], PARADAS[etapa + 1], progresso);
-      alvo.dia = tipo === 'fim' ? 3 : Math.min(etapa, 3);
+      alvo.dia = tipo === 'fim' ? 3 : { escrituras: 1, mesa: 2, noite: 3 }[alvo.plano] ?? Math.min(etapa, 3);
       for (const [id, p] of peoes) if (!alvo.lista.some(x => x.id === id)) { cena.remove(p.g); p.tex.dispose(); peoes.delete(id); }
       alvo.lista.forEach((x, i) => {
         const img = alvo.imagens[x.id], p = peoes.get(x.id);

@@ -3,13 +3,14 @@ import { FIREBASE_URL, SERVIDOR } from './config.js';
 import { ESTUDO } from './estudo.js';
 
 // ---------- passos do encontro ----------
-export const PASSOS = ESTUDO.etapas.flatMap((e, i) => [
+const abertura = ESTUDO.abertura ? [{ etapa: 0, tipo: 'abertura' }] : [];
+export const PASSOS = abertura.concat(ESTUDO.etapas.flatMap((e, i) => [
   { etapa: i, tipo: 'ler', de: 0, ate: e.pausa?.apos ?? e.falas.length },
   ...(e.pausa ? [{ etapa: i, tipo: e.pausa.tipo }, { etapa: i, tipo: 'ler', de: e.pausa.apos, ate: e.falas.length }] : []),
   ...(e.responder ? [{ etapa: i, tipo: 'responder' }] : []),
   ...(e.ramos ? [{ etapa: i, tipo: 'ramos' }] : []),
   { etapa: i, tipo: 'conversar' },
-]).concat({ etapa: ESTUDO.etapas.length - 1, tipo: 'fim' });
+])).concat({ etapa: ESTUDO.etapas.length - 1, tipo: 'fim' });
 
 export const CORRIDA = 40; // passos para voltar a Jerusalém
 export const passoDe = s => (s.passo < 0 ? { etapa: 0, tipo: 'sala' } : PASSOS[s.passo]);
@@ -20,8 +21,9 @@ export const nomeVoz = v => ({ Narrador: 'o narrador', Discípulos: 'os discípu
 
 export const CORES = ['#ffd27a', '#8fd3e8', '#f59ac0', '#a8dc8c', '#c3a6ff', '#ff9d6b', '#f3efe2', '#6fe0c0'];
 
+export const VERSAO = 2; // mude quando os passos mudarem: salas antigas são descartadas
 export const estadoInicial = (vagas = 6) => ({
-  vagas, passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
+  versao: VERSAO, vagas, passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
   papeis: {}, respostas: [], responderam: [], donos: [], acesos: [],
   votos: {}, ceu: null, palpite: null, acertos: [], segurando: [], corrida: {}, partindo: false,
 });

@@ -148,11 +148,14 @@ body[data-jogo='sala'] #controles button { background: rgba(21,25,63,.88); opaci
 #cinema { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3vh; padding: 0 6vw 8vh; pointer-events: none; overflow: hidden; animation: abrir .7s; }
 #cinema::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 50%, rgba(8,6,20,.55) 72%, rgba(8,6,20,.9)); }
 #cinema p { position: relative; min-height: 1.25em; max-width: 24em; text-align: center; text-wrap: balance; font: 400 clamp(1.8rem, 3.6vw, 4.4rem)/1.22 'Young Serif', serif; text-shadow: 0 2px 24px #0a0818; animation: legenda .8s both; }
+#cinema h1 { position: relative; margin-bottom: 0; text-align: center; font-size: clamp(2.6rem, 7vw, 8.5rem); text-shadow: 0 4px 40px #0a0818; animation: legenda 1.4s both; }
+.abertura #cinema p { max-width: 30em; min-height: 2.44em; font-size: clamp(1.4rem, 2.7vw, 3.4rem); }
+.abertura #cinema { padding-bottom: 5vh; }
 #cinema .fecha { position: absolute; inset: 0; background: #ffe9c0; animation: fechar .7s both ease-in; }
 .repartido { position: relative; list-style: none; padding: 0; display: flex; gap: 1.1em; font-size: clamp(1.3rem, 2vw, 2.4rem); }
 .repartido li { animation: receber .7s both cubic-bezier(.2,1.5,.4,1); }
 .repartido .retrato { display: block; box-shadow: 0 0 34px rgba(255,170,70,.75); }
-.filme #painel, .filme #controles, .filme #rotulos, .filme #celulares, .filme #esconder { visibility: hidden; }
+.abertura #painel, .abertura #celulares, .abertura #esconder, .filme #painel, .filme #controles, .filme #rotulos, .filme #celulares, .filme #esconder { visibility: hidden; }
 @keyframes abrir { from { opacity: 0; } }
 @keyframes legenda { from { opacity: 0; transform: translateY(.35em); } }
 @keyframes receber { from { opacity: 0; transform: translateY(-16vh) scale(.2); } }

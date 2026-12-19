@@ -52,6 +52,6 @@ Sem build e sem servidor. Para rodar local: `python3 -m http.server` e abra http
 
 Texto bíblico: Biblica® Open Nova Bíblia Viva™, © 2007, 2010 Biblica, Inc., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Adaptação: nos diálogos, as falas foram separadas por voz e expressões como "disse ele" foram retiradas; em Lucas 24:19-24, a fala dos dois foi dividida entre Cléopas e o companheiro; os textos do Antigo Testamento aparecem em parte.
 
-Trilhas instrumentais originais, geradas com ElevenLabs Music.
+Trilhas instrumentais originais, geradas com ElevenLabs Music. Narração da abertura com voz da ElevenLabs.
 
 Bibliotecas: [Three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Fontes: Young Serif e Atkinson Hyperlegible Next (SIL OFL).

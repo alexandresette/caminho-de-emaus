@@ -1,7 +1,7 @@
 // Tela grande: guarda o estado da sala, desenha o mapa e mostra o texto do momento.
 import { ESTUDO } from './estudo.js';
 import { som } from './som.js';
-import { aplicar, CORRIDA, criarSala, estadoInicial, falaDe, leitorDe, nomeVoz, novoCodigo, passoDe } from './sala.js';
+import { aplicar, CORRIDA, criarSala, estadoInicial, falaDe, leitorDe, nomeVoz, novoCodigo, passoDe, VERSAO } from './sala.js';
 import { DURACAO, ESTALO } from './pao3d.js';
 import { criarMundo } from './mundo3d.js';
 import { viajante } from './rosto.js';
@@ -10,7 +10,7 @@ import qrcode from './vendor/qrcode.min.js';
 
 const $ = id => document.getElementById(id);
 let guardado = JSON.parse(sessionStorage.getItem('sala') || 'null'); // sobrevive a um F5
-if (!guardado?.s?.corrida) { guardado = null; sessionStorage.clear(); } // sala de uma versão antiga
+if (guardado?.s?.versao !== VERSAO) { guardado = null; sessionStorage.clear(); } // sala de uma versão antiga
 let codigo = guardado?.codigo;
 let s = guardado?.s || estadoInicial();
 let vagas = 6, sala, rede = 'abrindo'; // abrindo, pronta ou falhou
@@ -113,6 +113,7 @@ const telas = {
       h('button.leve', { disabled: simulados >= s.vagas || simulados >= 6, onclick: simular }, 'Simular um celular'),
       h('button.leve', { onclick: encerrar }, 'Fechar a sala')),
   ],
+  abertura: () => [],
   ler: e => {
     const [voz, texto] = falaDe(s), p = leitorDe(s);
     return [h('div.fala', retrato(p), h('div',
@@ -179,10 +180,12 @@ function desenhar() {
   $('painel').className = tipo === 'sala' ? 'entrada-sala' : 'caixa';
   $('controles').hidden = !codigo;
   $('voltar').hidden = tipo === 'sala';
-  $('avancar').hidden = $('visao').hidden = tipo === 'fim' || tipo === 'sala';
+  $('avancar').hidden = tipo === 'fim' || tipo === 'sala';
+  $('visao').hidden = $('avancar').hidden || tipo === 'abertura';
+  $('avancar').textContent = tipo === 'abertura' ? 'Pular a abertura' : 'Avançar';
   document.body.dataset.jogo = tipo;
   if (tipo === 'pao' && !s.partindo) setTimeout(() => mapa?.prepararFilme(), 300); // deixa a cena pronta, para não engasgar na hora
-  projetarFilme(tipo === 'pao' && s.partindo);
+  projetar(tipo === 'abertura' ? 'abertura' : tipo === 'pao' && s.partindo ? 'filme' : null);
   const vez = tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' && !s.palpite ? s.donos[s.acesos.length] || [] : [];
   arrumarSimulados(tipo, vez);
   atualizarMapa(vez);
@@ -194,7 +197,7 @@ function atualizarMapa(vez = []) {
   const { tipo, etapa } = passoDe(s), e = ESTUDO.etapas[etapa], lendo = tipo === 'ler', n = e.falas.length;
   const noCaminho = etapa < 2 || (etapa === 2 && s.fala < e.pausa.apos);
   mapa?.atualizar({
-    tipo, etapa, acesos: s.acesos, lista: s.pessoas, imagens, donos: s.donos, vez, fala: s.fala,
+    tipo: tipo === 'abertura' ? 'sala' : tipo, plano: tipo === 'abertura' ? plano : null, etapa, acesos: s.acesos, lista: s.pessoas, imagens, donos: s.donos, vez, fala: s.fala,
     fila: (lendo && noCaminho) || tipo === 'clima',
     progresso: lendo ? s.fala / n : tipo === 'clima' ? e.pausa.apos / n : 1,
     local: etapa === 3 && lendo && s.fala < e.pausa.apos ? 2 : etapa,
@@ -239,19 +242,41 @@ function agir(acao, naTela = true) {
 
 // Cena em tela cheia, com as palavras de Lucas 24:30-31 entrando no tempo da imagem.
 const CENAS = [[0.5, 'Tomou um pão,'], [2, 'deu graças,'], [ESTALO, 'partiu-o e o deu a eles...'], [5.9, 'De repente, os seus olhos foram abertos e eles o reconheceram!']];
-let rolos = [];
-function projetarFilme(rodar) {
-  const tela = $('cinema');
-  if (rodar === !tela.hidden) return;
+let rolos = [], emCartaz = null, plano = 'mapa';
+const em = (t, f) => rolos.push(setTimeout(f, t * 1000));
+const legendar = (el, texto) => { el.textContent = texto; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; };
+function projetar(qual) {
+  if (qual === emCartaz) return;
+  if (emCartaz === 'filme') mapa?.pararFilme();
+  som.calar();
   rolos.forEach(clearTimeout); rolos = [];
-  tela.hidden = !rodar;
-  document.body.classList.toggle('filme', rodar);
-  if (!rodar) { mapa?.pararFilme(); return; }
+  emCartaz = qual;
+  $('cinema').hidden = !qual;
+  for (const c of ['filme', 'abertura']) document.body.classList.toggle(c, c === qual);
+  if (qual === 'filme') projetarFilme($('cinema'));
+  if (qual === 'abertura') projetarAbertura($('cinema'), ESTUDO.abertura);
+}
+
+// Abertura: título com o mapa inteiro e depois a narração, com a câmera visitando cada lugar.
+function projetarAbertura(tela, { audio, dura, falas }) {
+  const legenda = h('p');
+  plano = 'mapa';
+  tela.replaceChildren(h('h1', ESTUDO.titulo), legenda);
+  em(3.4, async () => {
+    const meus = rolos;
+    await som.narrar(audio);
+    if (rolos !== meus) return; // pularam enquanto o áudio carregava
+    tela.replaceChildren(legenda);
+    for (const [t, texto, novo] of falas) em(t, () => { legendar(legenda, texto); if (novo) { plano = novo; atualizarMapa(); } });
+    em(dura + 0.8, () => agir({ tipo: 'avancar' }));
+  });
+}
+
+function projetarFilme(tela) {
   mapa?.rodarFilme(); som.toque('tensao');
   const legenda = h('p'), fotos = h('ul.repartido', s.pessoas.map((p, i) => h('li', { style: `animation-delay: ${ESTALO + 0.7 + i * 0.16}s` }, retrato(p))));
   tela.replaceChildren(fotos, legenda, h('div.fecha', { style: `animation-delay: ${DURACAO - 0.7}s` }));
-  const em = (t, f) => rolos.push(setTimeout(f, t * 1000));
-  for (const [t, texto] of CENAS) em(t, () => { legenda.textContent = texto; legenda.style.animation = 'none'; void legenda.offsetWidth; legenda.style.animation = ''; });
+  for (const [t, texto] of CENAS) em(t, () => legendar(legenda, texto));
   em(ESTALO, () => som.toque('pao'));
   em(DURACAO, () => agir({ tipo: 'partiu' }));
 }
@@ -284,6 +309,7 @@ addEventListener('pointerdown', () => sala && som.ligar(), { once: true }); // d
 addEventListener('pagehide', () => sala?.apagar()); // fechou o mapa, apaga os dados
 
 function ligar() {
+  som.preparar(ESTUDO.abertura?.audio);
   sala = criarSala(codigo);
   sala.ouvirAcoes(a => agir(a, false), estado => { if (estado !== rede) { rede = estado; desenhar(); } });
   desenhar();

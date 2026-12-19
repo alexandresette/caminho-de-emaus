@@ -6,11 +6,37 @@
 //        "Todos" não precisa estar na lista: o grupo lê junto e o narrador toca no botão.
 // pausa: interrompe a leitura depois de `apos` falas com um jogo em grupo:
 //        clima (como cada um chegou), pao (segurar juntos) ou corrida (voltar para Jerusalém).
+// abertura: narração que apresenta a história antes da primeira fala. Cada linha é
+//        [segundo em que entra, legenda, plano da câmera]. O plano vale até o próximo.
+//        Se trocar o áudio, acerte os segundos. Sem este bloco, o jogo começa direto na leitura.
 // luzDe / luzAte: em quais falas a luz (Jesus) está visível no mapa.
 
 export const ESTUDO = {
   titulo: 'O caminho de Emaús',
   texto: 'Lucas 24:13-36',
+  abertura: {
+    audio: 'musica/abertura.mp3',
+    dura: 66.3,
+    falas: [
+      [0, 'Esta é Jerusalém, há quase dois mil anos.', 'cidade'],
+      [3.5, 'É festa de Páscoa, e a cidade está cheia de gente.'],
+      [7.4, 'Na sexta-feira, Jesus foi crucificado do lado de fora destes muros.'],
+      [13, 'Agora é domingo.', 'estrada'],
+      [14.4, 'Dois dos seus seguidores deixam a cidade e pegam a estrada para Emaús, um povoado a onze quilômetros dali.'],
+      [21.9, 'Um se chama Cléopas. O nome do outro, a Bíblia não conta.'],
+      [26.7, 'Eles caminham tristes, tentando entender o que aconteceu.', 'companhia'],
+      [30.3, 'Até que um desconhecido começa a andar ao lado deles,'],
+      [33.6, 'e vai abrindo, uma por uma, as promessas das Escrituras.', 'escrituras'],
+      [38.6, 'No fim do dia haverá uma casa, uma mesa e um pão.', 'mesa'],
+      [42.5, 'E o que acontece ali vai fazer os dois voltarem correndo, no meio da noite.', 'noite'],
+      [48.5, 'Lucas contou essa história no capítulo 24 do seu Evangelho.', 'mapa'],
+      [53.1, 'Hoje, quem entra nela são vocês.', 'grupo'],
+      [55.5, 'Quando o celular chamar, leia em voz alta.'],
+      [58.7, 'No resto do tempo, olhe para a tela e caminhe com o grupo.'],
+      [63.2, 'Estão prontos?'],
+      [64.4, 'A estrada começa aqui.'],
+    ],
+  },
   etapas: [
     {
       nome: 'A estrada',
