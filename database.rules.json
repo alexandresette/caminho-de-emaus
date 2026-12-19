@@ -15,6 +15,8 @@
             "foto": { ".validate": "newData.isString() && newData.val().length < 60000 && newData.val().beginsWith('data:image/jpeg;base64,')" },
             "em": { ".validate": "newData.isString() && newData.val().length < 8" },
             "ramo": { ".validate": "newData.isNumber()" },
+            "n": { ".validate": "newData.isNumber()" },
+            "on": { ".validate": "newData.isBoolean()" },
             "lider": { ".validate": "newData.isBoolean()" },
             "$outro": { ".validate": false }
           }

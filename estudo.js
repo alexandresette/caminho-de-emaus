@@ -4,6 +4,8 @@
 //
 // vozes: cada voz vai para uma pessoa diferente, continuando de onde a etapa anterior parou.
 //        "Todos" não precisa estar na lista: o grupo lê junto e o narrador toca no botão.
+// pausa: interrompe a leitura depois de `apos` falas com um jogo em grupo:
+//        clima (como cada um chegou), pao (segurar juntos) ou corrida (voltar para Jerusalém).
 // luzDe / luzAte: em quais falas a luz (Jesus) está visível no mapa.
 
 export const ESTUDO = {
@@ -27,39 +29,46 @@ export const ESTUDO = {
         ['Companheiro', 'Algumas mulheres do nosso grupo estiveram no seu sepulcro hoje de manhã cedinho. Voltaram com a história surpreendente de que o corpo dele havia desaparecido, e que lá encontraram anjos, que disseram que Jesus está vivo!'],
         ['Cléopas', 'Alguns homens do nosso grupo correram para ver, e, de fato, o corpo de Jesus havia desaparecido, tal como as mulheres tinham dito!'],
       ],
+      pausa: {
+        apos: 4, tipo: 'clima',
+        pergunta: 'Eles pararam, muito tristes. E você, como chegou hoje?',
+        // Cada resposta muda o tempo no mapa: sol, névoa, vento e chuva, nesta ordem.
+        opcoes: ['Em paz', 'No limite do cansaço', 'Com a cabeça cheia', 'Com o coração pesado'],
+      },
       responder: {
         pergunta: 'Os dois esperavam outra coisa de Jesus. E você?',
         inicio: 'Eu esperava que',
       },
       conversa: 'Quem quiser, conte a história por trás da sua frase.',
-      minutos: 5,
+      minutos: 4,
     },
     {
       nome: 'As Escrituras',
       ref: 'Lucas 24:25-27',
       vozes: ['Jesus', 'Narrador'],
       falas: [
-        ['Jesus', 'Como vocês custam a entender e como demoram para crer em tudo o que os profetas disseram nas Escrituras!'],
-        ['Jesus', 'Não foi profetizado que o Cristo teria de sofrer todas estas coisas antes de voltar à sua glória?'],
+        ['Jesus', 'Como vocês custam a entender e como demoram para crer em tudo o que os profetas disseram nas Escrituras! Não foi profetizado que o Cristo teria de sofrer todas estas coisas antes de voltar à sua glória?'],
         ['Narrador', 'Então Jesus citou para eles um texto após outro, começando por Moisés e todos os profetas, e, através das Escrituras, explicou o que os textos diziam a respeito dele mesmo.'],
       ],
-      // [referência, texto, o que ele aponta em Jesus]
+      // [referência, texto, o que ele já mostrava de Jesus, duas opções erradas para o palpite]
+      palpite: 'O que este texto já mostrava de Jesus?',
       ramos: [
-        ['Gênesis 3:15', 'O descendente da mulher esmagará a sua cabeça, e você ferirá o calcanhar dele.', 'a promessa'],
-        ['Êxodo 12:13', 'O sangue vai servir de sinal nas casas em que vocês estiverem. Quando eu vir o sangue, passarei por cima, sem ferir ninguém.', 'o cordeiro'],
-        ['Miqueias 5:2', 'Ó Belém Efrata, você é apenas uma pequena vila da Judeia, mas será o lugar onde vai nascer o rei de Israel.', 'o nascimento'],
-        ['Salmos 22:16-18', 'Furaram minhas mãos e meus pés. Ainda posso contar todos os meus ossos; meus inimigos olham para mim com desprezo. Repartiram entre si as minhas roupas e lançaram sorte para ver quem ficava com a minha capa.', 'a cruz'],
-        ['Isaías 53:5', 'Ele foi ferido por causa de nossos pecados; seu corpo foi esmagado por causa das nossas maldades. O castigo que nos trouxe paz estava sobre ele, e pelos seus ferimentos nós fomos sarados!', 'o perdão'],
-        ['Salmos 16:10', 'O Senhor não deixará o meu corpo abandonado no sepulcro; nem permitirá que o seu amado sofra decomposição.', 'a ressurreição'],
+        ['Gênesis 3:15', 'O descendente da mulher esmagará a sua cabeça, e você ferirá o calcanhar dele.', 'a vitória sobre o mal', ['o batismo no Jordão', 'a tempestade acalmada']],
+        ['Êxodo 12:13', 'O sangue vai servir de sinal nas casas em que vocês estiverem. Quando eu vir o sangue, passarei por cima, sem ferir ninguém.', 'o sangue que salva', ['a multiplicação dos pães', 'a entrada em Jerusalém']],
+        ['Miqueias 5:2', 'Ó Belém Efrata, você é apenas uma pequena vila da Judeia, mas será o lugar onde vai nascer o rei de Israel.', 'onde ele nasceria', ['a fuga para o Egito', 'o primeiro milagre']],
+        ['Salmos 22:16-18', 'Furaram minhas mãos e meus pés. Ainda posso contar todos os meus ossos; meus inimigos olham para mim com desprezo. Repartiram entre si as minhas roupas e lançaram sorte para ver quem ficava com a minha capa.', 'como seria a cruz', ['a tentação no deserto', 'a pesca maravilhosa']],
+        ['Isaías 53:5', 'Ele foi ferido por causa de nossos pecados; seu corpo foi esmagado por causa das nossas maldades. O castigo que nos trouxe paz estava sobre ele, e pelos seus ferimentos nós fomos sarados!', 'o preço do nosso perdão', ['o sermão do monte', 'a água virando vinho']],
+        ['Salmos 16:10', 'O Senhor não deixará o meu corpo abandonado no sepulcro; nem permitirá que o seu amado sofra decomposição.', 'a ressurreição', ['o batismo no Jordão', 'a fuga para o Egito']],
       ],
       conversa: 'Qual dos seis textos mais mexeu com você? Por quê?',
-      minutos: 4,
+      minutos: 3,
     },
     {
       nome: 'A mesa',
       ref: 'Lucas 24:28-32',
       vozes: ['Narrador', 'Discípulos'],
       luzAte: 2,
+      pausa: { apos: 2, tipo: 'pao', pergunta: 'Segurem o pão, todos ao mesmo tempo, até ele se partir.' },
       falas: [
         ['Narrador', 'A essa altura estavam chegando perto de Emaús e do fim da sua viagem. Jesus fez como quem continuaria sua viagem. Porém eles insistiram muito com ele.'],
         ['Discípulos', 'Fique conosco, pois está ficando tarde. O dia está quase terminando.'],
@@ -75,6 +84,7 @@ export const ESTUDO = {
       ref: 'Lucas 24:33-36',
       vozes: ['Narrador', 'Jesus'],
       luzDe: 3,
+      pausa: { apos: 1, tipo: 'corrida', pergunta: 'Onze quilômetros, de noite, correndo!', regra: 'Ninguém chega sozinho: quem chegar primeiro continua correndo e puxa quem ficou para trás.' },
       falas: [
         ['Narrador', 'Na mesma hora eles se levantaram e voltaram para Jerusalém, onde os onze discípulos e outros seguidores de Jesus os saudaram.'],
         ['Todos', 'É verdade! O Senhor ressuscitou realmente! Ele apareceu a Simão!'],
@@ -88,7 +98,7 @@ export const ESTUDO = {
         comNome: true,
       },
       conversa: 'Leia a frase de quem está ao seu lado e ore por essa pessoa.',
-      minutos: 4,
+      minutos: 3,
     },
   ],
   fim: {

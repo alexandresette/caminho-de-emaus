@@ -1,6 +1,7 @@
 // Tela grande: guarda o estado da sala, desenha o mapa e mostra o texto do momento.
 import { ESTUDO } from './estudo.js';
-import { aplicar, criarSala, estadoInicial, falaDe, leitorDe, nomeVoz, novoCodigo, passoDe } from './sala.js';
+import { som } from './som.js';
+import { aplicar, CORRIDA, criarSala, estadoInicial, falaDe, leitorDe, nomeVoz, novoCodigo, passoDe } from './sala.js';
 import { criarMundo } from './mundo3d.js';
 import { viajante } from './rosto.js';
 import { h, ponto } from './dom.js';
@@ -8,7 +9,7 @@ import qrcode from './vendor/qrcode.min.js';
 
 const $ = id => document.getElementById(id);
 let guardado = JSON.parse(sessionStorage.getItem('sala') || 'null'); // sobrevive a um F5
-if (!guardado?.s?.vagas) { guardado = null; sessionStorage.clear(); } // sala de uma versão antiga
+if (!guardado?.s?.corrida) { guardado = null; sessionStorage.clear(); } // sala de uma versão antiga
 let codigo = guardado?.codigo;
 let s = guardado?.s || estadoInicial();
 let vagas = 6, sala, rede = 'abrindo'; // abrindo, pronta ou falhou
@@ -49,7 +50,7 @@ try {
       rotulo('b' + id, 'balao', b?.texto || '', cabeca, b?.ate > performance.now());
     }
   });
-  mapa.montarCasas(ESTUDO.etapas.map(e => e.falas.length));
+  mapa.montarCasas([9, 5, 5]);
 } catch (e) {
   console.error(e); // sem WebGL o encontro continua, só com o texto
 }
@@ -79,6 +80,9 @@ $('esconder').onclick = () => {
   const some = $('celulares').classList.toggle('some');
   $('esconder').textContent = some ? 'Mostrar celulares' : 'Esconder celulares';
 };
+
+// Fileira de fotos: fica colorida quem já participou.
+const presentes = feito => h('ul.presentes', s.pessoas.map(p => h('li' + (feito(p) ? '.on' : ''), retrato(p))));
 
 const telas = {
   inicio: () => {
@@ -119,16 +123,36 @@ const telas = {
     h('p', `Complete no celular: “${e.responder.inicio}...”`),
     h('p.suave', `${s.responderam.length} de ${s.pessoas.length} responderam. ${e.responder.comNome ? 'As frases aparecem aqui com o nome de cada um.' : 'As frases aparecem aqui sem nome.'}`),
   ],
+  clima: e => [
+    h('h2', e.pausa.pergunta),
+    h('p', 'Responda no celular e olhe para o céu.'),
+    presentes(p => s.votos[p.id]),
+  ],
+  pao: e => {
+    const todos = s.segurando.length === s.pessoas.length;
+    return [h('h2', e.pausa.pergunta), presentes(p => s.segurando.includes(p.id)), h('div.barra' + (todos ? '.enche' : ''), h('i'))];
+  },
+  corrida: e => [
+    h('h2', e.pausa.pergunta), h('p', e.pausa.regra),
+    h('ul.pistas', s.pessoas.map(p => h('li', retrato(p), h('div.barra', { cor: p.cor, 'data-id': p.id }, h('i'))))),
+  ],
   ramos: e => {
     const r = s.acesos.length, [ref, texto] = e.ramos[r], ids = s.donos[r], p = s.pessoas.find(x => x.id === ids[0]);
+    if (s.palpite) return [
+      h('p.quem', h('b', ref), h('span', texto.length > 120 ? texto.slice(0, texto.lastIndexOf(' ', 118)) + '...' : texto)),
+      h('h2', e.palpite),
+      h('ul.escolhas', s.palpite.opcoes.map(o => h('li', o))),
+      presentes(x => s.palpite.votos[x.id] != null),
+    ];
     return [
       h('div.fala', retrato(p), h('div',
         h('p.quem', h('b', nomes(ids)), ids.length > 1 ? ' leem juntos' : ' lê em voz alta', h('span.suave', ref)),
         h('blockquote' + (texto.length > 190 ? '.longa' : ''), texto))),
-      h('ul.trilha', e.ramos.map(([a, , eco], i) => h('li' + (i < r ? '.on' : i === r ? '.agora' : ''), h('b', a), h('span', i < r ? eco : i === r ? 'lendo' : nomes(s.donos[i])))))];
+      h('ul.trilha', e.ramos.map(([a, , eco], i) => h('li' + (i < r ? '.on' : i === r ? '.agora' : ''), h('b', a), h('span', i < r ? `${eco} (${s.acertos[i].length}/${s.pessoas.length})` : i === r ? 'lendo' : nomes(s.donos[i])))))];
   },
   conversar: e => [
     e.responder && s.respostas.length > 0 && h('ul.frases' + (s.respostas.length > 8 ? '.muitas' : ''), s.respostas.map(r => h('li', r.id && h('b', nomes([r.id]) + ' '), `${e.responder.inicio} ${r.texto}`))),
+    e.ramos && h('p', `O grupo acertou ${s.acertos.flat().length} de ${s.acertos.length * s.pessoas.length} palpites.`),
     h('h2', e.conversa),
     e.semTela && h('p', 'Celular virado para baixo. Esta parte é só conversa.'),
   ],
@@ -144,7 +168,7 @@ function arrumarSimulados(tipo, vez) {
   let ouvintes = 0;
   [...$('celulares').children].forEach((el, i) => {
     const ativo = vez.includes(sessionStorage.getItem('id' + (i + 1)));
-    el.hidden = ['ler', 'ramos'].includes(tipo) ? !ativo && ouvintes++ > 0 : ['conversar', 'fim'].includes(tipo);
+    el.hidden = tipo === 'ler' || (tipo === 'ramos' && !s.palpite) ? !ativo && ouvintes++ > 0 : ['conversar', 'fim'].includes(tipo);
   });
 }
 
@@ -154,15 +178,30 @@ function desenhar() {
   $('painel').className = tipo === 'sala' ? 'entrada-sala' : 'caixa';
   $('controles').hidden = tipo === 'sala';
   $('avancar').hidden = $('visao').hidden = tipo === 'fim';
-  const vez = tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' ? s.donos[s.acesos.length] || [] : [];
+  document.body.dataset.jogo = tipo;
+  const vez = tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' && !s.palpite ? s.donos[s.acesos.length] || [] : [];
   arrumarSimulados(tipo, vez);
+  atualizarMapa(vez);
+  som.cena({ tipo, etapa, ceu: s.ceu });
+}
+
+// Onde o grupo está: em fila na estrada (t), parado numa estação ou correndo de volta.
+function atualizarMapa(vez = []) {
+  const { tipo, etapa } = passoDe(s), e = ESTUDO.etapas[etapa], lendo = tipo === 'ler', n = e.falas.length;
+  const noCaminho = etapa < 2 || (etapa === 2 && s.fala < e.pausa.apos);
   mapa?.atualizar({
-    tipo, etapa, acesos: s.acesos, lista: s.pessoas, imagens, donos: s.donos,
+    tipo, etapa, acesos: s.acesos, lista: s.pessoas, imagens, donos: s.donos, vez, fala: s.fala,
+    fila: (lendo && noCaminho) || tipo === 'clima',
+    progresso: lendo ? s.fala / n : tipo === 'clima' ? e.pausa.apos / n : 1,
+    local: etapa === 3 && lendo && s.fala < e.pausa.apos ? 2 : etapa,
+    corrida: tipo === 'corrida' ? Object.fromEntries(Object.entries(s.corrida).map(([id, x]) => [id, x / CORRIDA])) : null,
+    ceu: etapa === 0 && s.ceu ? s.ceu.map(x => x / Math.max(1, s.pessoas.length)) : [0, 0, 0, 0],
+    segurando: s.segurando.length / Math.max(1, s.pessoas.length),
+    partido: etapa > 2 || (etapa === 2 && (tipo === 'conversar' || (lendo && s.fala >= e.pausa.apos))),
     // A luz some quando o reconhecem (v. 31) e volta quando ele aparece entre todos (v. 36).
-    comp: tipo === 'fim' || (tipo !== 'sala' && (tipo === 'ler' ? s.fala >= (e.luzDe ?? 0) && s.fala <= (e.luzAte ?? 99) : e.luzAte == null)),
-    progresso: tipo === 'ler' ? s.fala / e.falas.length : 0,
-    vez,
+    comp: tipo === 'fim' || (tipo !== 'sala' && (lendo ? s.fala >= (e.luzDe ?? 0) && s.fala <= (e.luzAte ?? 99) : ['clima', 'pao'].includes(tipo) || (tipo !== 'corrida' && e.luzAte == null))),
   });
+  for (const el of document.querySelectorAll('.pistas .barra')) el.firstChild.style.width = ((s.corrida[el.dataset.id] || 0) / CORRIDA) * 100 + '%';
 }
 
 function publicar() {
@@ -173,16 +212,33 @@ function publicar() {
 function agir(acao, naTela = true) {
   if (acao?.tipo === 'reagir') {
     const texto = REACOES[acao.ramo];
-    if (texto && s.pessoas.some(p => p.id === acao.id)) { baloes[acao.id] = { texto, ate: performance.now() + 4000 }; mapa?.pular(acao.id); }
+    if (texto && s.pessoas.some(p => p.id === acao.id)) { baloes[acao.id] = { texto, ate: performance.now() + 4000 }; mapa?.pular(acao.id); som.toque('reacao'); }
     return;
   }
   if (acao) {
     if (acao.tipo === 'entrar' && acao.id) guardarFoto(acao.id, acao.foto);
-    const antes = JSON.stringify(s);
+    const antes = JSON.stringify(s), passo = s.passo, fala = s.fala, acesos = s.acesos.length, gente = s.pessoas.length, cheios = s.segurando.length;
     aplicar(s, acao, naTela);
+    // A corrida chega várias vezes por segundo: mexe só no mapa, sem reenviar tudo aos celulares.
+    if (acao.tipo === 'correr' && s.passo === passo) { som.toque('passo'); atualizarMapa(); return; }
     if (JSON.stringify(s) !== antes) desenhar();
+    if (s.pessoas.length > gente) som.toque('entrou');
+    else if (acao.tipo === 'partir' && s.passo > passo) { som.toque('pao'); mapa?.clarao(); }
+    else if (s.acesos.length > acesos) som.toque('pergaminho', acesos);
+    else if (s.segurando.length > cheios) som.toque('lampiao', s.segurando.length);
+    else if (passoDe(s).tipo === 'fim' && s.passo > passo) som.toque('fim');
+    else if (s.passo > passo || s.fala > fala) som.toque('lampiao', s.fala);
+    vigiarPao();
   }
   publicar();
+}
+
+// O pão se parte depois de três segundos com todos segurando.
+let espera;
+function vigiarPao() {
+  const todos = passoDe(s).tipo === 'pao' && s.segurando.length === s.pessoas.length;
+  if (!todos) { clearTimeout(espera); espera = null; }
+  else espera ??= setTimeout(() => { espera = null; agir({ tipo: 'partir' }); }, 3000);
 }
 
 function encerrar() {
@@ -191,6 +247,7 @@ function encerrar() {
   setTimeout(() => location.reload(), 600);
 }
 
+$('som').onclick = () => ($('som').textContent = som.alternar() ? 'Desligar som' : 'Ligar som');
 $('avancar').onclick = () => agir({ tipo: 'avancar' });
 $('visao').onclick = () => ($('visao').textContent = mapa?.alternarVisao() ? 'Voltar ao grupo' : 'Ver o mapa todo');
 $('voltar').onclick = () => agir({ tipo: 'voltar' });
@@ -199,6 +256,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') agir({ tipo: 'avancar' });
   if (e.key === 'ArrowLeft') agir({ tipo: 'voltar' });
 });
+addEventListener('pointerdown', () => sala && som.ligar(), { once: true }); // depois de um F5
 addEventListener('pagehide', () => sala?.apagar()); // fechou o mapa, apaga os dados
 
 function ligar() {
@@ -209,6 +267,7 @@ function ligar() {
 }
 
 function abrir() {
+  som.ligar();
   codigo = novoCodigo();
   s = estadoInicial(vagas);
   ligar();

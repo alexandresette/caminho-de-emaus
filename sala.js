@@ -4,15 +4,18 @@ import { ESTUDO } from './estudo.js';
 
 // ---------- passos do encontro ----------
 export const PASSOS = ESTUDO.etapas.flatMap((e, i) => [
-  { etapa: i, tipo: 'ler' },
+  { etapa: i, tipo: 'ler', de: 0, ate: e.pausa?.apos ?? e.falas.length },
+  ...(e.pausa ? [{ etapa: i, tipo: e.pausa.tipo }, { etapa: i, tipo: 'ler', de: e.pausa.apos, ate: e.falas.length }] : []),
   ...(e.responder ? [{ etapa: i, tipo: 'responder' }] : []),
   ...(e.ramos ? [{ etapa: i, tipo: 'ramos' }] : []),
   { etapa: i, tipo: 'conversar' },
 ]).concat({ etapa: ESTUDO.etapas.length - 1, tipo: 'fim' });
 
+export const CORRIDA = 40; // passos para voltar a Jerusalém
 export const passoDe = s => (s.passo < 0 ? { etapa: 0, tipo: 'sala' } : PASSOS[s.passo]);
 export const falaDe = s => ESTUDO.etapas[passoDe(s).etapa].falas[s.fala];
-export const leitorDe = s => s.pessoas.find(p => p.id === s.papeis[falaDe(s)?.[0] === 'Todos' ? 'Narrador' : falaDe(s)?.[0]]);
+export const papeisDe = s => s.papeis[passoDe(s).etapa] || {};
+export const leitorDe = s => s.pessoas.find(p => p.id === papeisDe(s)[falaDe(s)?.[0] === 'Todos' ? 'Narrador' : falaDe(s)?.[0]]);
 export const nomeVoz = v => ({ Narrador: 'o narrador', Discípulos: 'os discípulos', Companheiro: 'o companheiro de Cléopas' })[v] || v;
 
 export const CORES = ['#ffd27a', '#8fd3e8', '#f59ac0', '#a8dc8c', '#c3a6ff', '#ff9d6b', '#f3efe2', '#6fe0c0'];
@@ -20,18 +23,25 @@ export const CORES = ['#ffd27a', '#8fd3e8', '#f59ac0', '#a8dc8c', '#c3a6ff', '#f
 export const estadoInicial = (vagas = 6) => ({
   vagas, passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
   papeis: {}, respostas: [], responderam: [], donos: [], acesos: [],
+  votos: {}, ceu: null, palpite: null, acertos: [], segurando: [], corrida: {},
 });
+
+const embaralhar = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 function irPara(s, passo) {
   s.passo = Math.max(-1, Math.min(PASSOS.length - 1, passo));
-  s.fala = 0;
+  const { etapa, tipo, de = 0 } = passoDe(s);
+  s.fala = de;
   s.desde = Date.now();
-  const { etapa, tipo } = passoDe(s);
+  s.palpite = null;
+  s.segurando = [];
   const ids = s.pessoas.map(p => p.id);
-  if (tipo === 'ler') {
-    s.papeis = {};
-    for (const voz of ESTUDO.etapas[etapa].vozes) s.papeis[voz] = ids[s.proximo++ % ids.length];
+  if (tipo === 'ler' && !s.papeis[etapa]) {
+    s.papeis[etapa] = {};
+    for (const voz of ESTUDO.etapas[etapa].vozes) s.papeis[etapa][voz] = ids[s.proximo++ % ids.length];
   }
+  if (tipo === 'clima') { s.votos = {}; s.ceu = [0, 0, 0, 0]; }
+  if (tipo === 'corrida') s.corrida = Object.fromEntries(ids.map(id => [id, 0]));
   if (tipo === 'responder') { s.respostas = []; s.responderam = []; }
   if (tipo === 'ramos') {
     // Cada pessoa recebe um texto. Se faltar gente, alguém lê mais de um; se sobrar, leem juntos.
@@ -40,20 +50,31 @@ function irPara(s, passo) {
       const donos = ids.filter((_, j) => j % n === r);
       return donos.length ? donos : [ids[r % ids.length]];
     });
-    s.acesos = [];
+    s.acesos = []; s.acertos = [];
   }
 }
 
+// Fecha o palpite, guarda quantos acertaram e acende o pergaminho.
+function acender(s) {
+  const certa = ESTUDO.etapas[passoDe(s).etapa].ramos[s.acesos.length][2];
+  s.acertos.push(Object.entries(s.palpite?.votos || {}).filter(([, o]) => s.palpite.opcoes[o] === certa).map(([id]) => id));
+  s.acesos.push(s.acesos.length);
+  s.palpite = null;
+  if (s.acesos.length === s.donos.length) irPara(s, s.passo + 1);
+}
+
 function avancar(s) {
-  const { etapa, tipo } = passoDe(s);
-  if (tipo === 'ler' && s.fala < ESTUDO.etapas[etapa].falas.length - 1) s.fala++;
-  else if (tipo === 'ramos' && s.acesos.length < s.donos.length - 1) s.acesos.push(s.acesos.length);
+  const { tipo, ate } = passoDe(s);
+  if (tipo === 'ler' && s.fala < ate - 1) s.fala++;
+  else if (tipo === 'ramos') acender(s);
   else irPara(s, s.passo + 1);
 }
 
 function voltar(s) {
-  if (passoDe(s).tipo === 'ler' && s.fala > 0) s.fala--;
-  else if (passoDe(s).tipo === 'ramos' && s.acesos.length) s.acesos.pop();
+  const { tipo, de } = passoDe(s);
+  if (tipo === 'ler' && s.fala > de) s.fala--;
+  else if (tipo === 'ramos' && s.palpite) s.palpite = null;
+  else if (tipo === 'ramos' && s.acesos.length) { s.acesos.pop(); s.acertos.pop(); }
   else if (s.passo > 0) irPara(s, s.passo - 1);
 }
 
@@ -87,9 +108,32 @@ export function aplicar(s, a, naTela = false) {
     if (s.responderam.length >= s.pessoas.length) irPara(s, s.passo + 1);
   } else if (a.tipo === 'acender') {
     // Um pergaminho por vez, na ordem.
-    if (tipo !== 'ramos' || a.ramo !== s.acesos.length || !s.donos[a.ramo]?.includes(a.id)) return;
-    s.acesos.push(a.ramo);
-    if (s.acesos.length === s.donos.length) irPara(s, s.passo + 1);
+    if (tipo !== 'ramos' || s.palpite || a.ramo !== s.acesos.length || !s.donos[a.ramo]?.includes(a.id)) return;
+    const [, , certa, erradas] = ESTUDO.etapas[passoDe(s).etapa].ramos[a.ramo];
+    s.palpite = { opcoes: embaralhar([certa, ...erradas]), votos: {} };
+  } else if (a.tipo === 'palpitar') {
+    if (!s.palpite || !eu || s.acesos.length !== a.ramo || s.palpite.votos[a.id] != null || !s.palpite.opcoes[a.n]) return;
+    s.palpite.votos[a.id] = a.n;
+    if (s.pessoas.every(p => s.palpite.votos[p.id] != null)) acender(s);
+  } else if (a.tipo === 'clima') {
+    if (tipo !== 'clima' || !eu || s.votos[a.id] != null || !(a.n in s.ceu)) return;
+    s.votos[a.id] = 1; // guarda só que votou: a resposta entra no total, sem nome
+    s.ceu[a.n]++;
+    if (s.pessoas.every(p => s.votos[p.id])) irPara(s, s.passo + 1);
+  } else if (a.tipo === 'segurar') {
+    if (tipo !== 'pao' || !eu) return;
+    s.segurando = s.segurando.filter(id => id !== a.id).concat(a.on ? [a.id] : []);
+  } else if (a.tipo === 'partir') {
+    if (naTela && tipo === 'pao' && s.pessoas.every(p => s.segurando.includes(p.id))) irPara(s, s.passo + 1);
+  } else if (a.tipo === 'correr') {
+    if (tipo !== 'corrida' || !eu) return;
+    let n = Math.max(0, Math.min(12, Number(a.n) || 0));
+    const meu = s.corrida[a.id] || 0, uso = Math.min(n, CORRIDA - meu);
+    s.corrida[a.id] = meu + uso; n -= uso;
+    // Quem já chegou puxa o último da fila.
+    const ultimo = s.pessoas.map(p => p.id).filter(id => (s.corrida[id] || 0) < CORRIDA).sort((x, y) => (s.corrida[x] || 0) - (s.corrida[y] || 0))[0];
+    if (n && ultimo) s.corrida[ultimo] = Math.min(CORRIDA, (s.corrida[ultimo] || 0) + n * 0.6);
+    if (s.pessoas.every(p => (s.corrida[p.id] || 0) >= CORRIDA)) irPara(s, s.passo + 1);
   }
 }
 

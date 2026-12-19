@@ -1,6 +1,6 @@
 // Celular: mostra só o que esta pessoa precisa fazer agora.
 import { ESTUDO } from './estudo.js';
-import { entrarNaSala, falaDe, leitorDe, nomeVoz, passoDe } from './sala.js';
+import { CORRIDA, entrarNaSala, falaDe, leitorDe, nomeVoz, papeisDe, passoDe } from './sala.js';
 import { h, ponto } from './dom.js';
 import { recortar, reduzir, viajante } from './rosto.js';
 
@@ -12,7 +12,7 @@ sessionStorage.setItem(chave, id);
 
 const teste = Number(new URLSearchParams(location.search).get('teste')) || 0;
 let foto = sessionStorage.getItem('foto' + chave) || viajante();
-let s, sala, tela, erro = '';
+let envio, s, sala, tela, erro = '';
 const mandar = acao => {
   erro = '';
   Promise.resolve(sala.mandar({ id, em: `${s.passo}.${s.fala}`, ...acao }))
@@ -77,11 +77,11 @@ const telas = {
       h('blockquote', texto), botao('Terminei de ler', () => ({ tipo: 'li' })),
     ];
     if (voz === 'Todos') return [h('p.voz', 'Todos juntos, em voz alta'), h('blockquote', texto)];
-    const minhas = e.vozes.filter(v => s.papeis[v] === id);
-    const proxima = e.falas[s.fala + 1];
+    const minhas = e.vozes.filter(v => papeisDe(s)[v] === id);
+    const proxima = s.fala + 1 < passoDe(s).ate && e.falas[s.fala + 1];
     return [
       h('h2', `${leitor?.nome} está lendo`),
-      h('p', proxima && s.papeis[proxima[0]] === id ? 'Prepare-se, a próxima fala é sua.'
+      h('p', proxima && papeisDe(s)[proxima[0]] === id ? 'Prepare-se, a próxima fala é sua.'
         : minhas.length ? `Você lê ${minhas.map(nomeVoz).join(' e ')}. O celular avisa na sua vez.`
         : 'Acompanhe na tela do mapa.'),
     ];
@@ -93,19 +93,58 @@ const telas = {
       h('h2', e.responder.pergunta), h('label', `${e.responder.inicio}...`, campo),
       h('p.suave', e.responder.comNome ? 'Aparece na tela com o seu nome, para o grupo orar por você.' : 'Aparece na tela sem o seu nome.'), h('button.acao', 'Mandar para a tela'))];
   },
+  clima: (eu, e) => s.votos[id]
+    ? [h('h2', 'Olhe o céu do mapa'), h('p', 'Ele está mudando com a resposta de cada um.')]
+    : [h('h2', e.pausa.pergunta), h('div.opcoes', e.pausa.opcoes.map((t, n) => botao(t, () => ({ tipo: 'clima', n }), '.opcao'))), h('p.suave', 'Ninguém vê o que você escolheu. Só o tempo no mapa muda.')],
+  pao: () => {
+    const solta = () => { pao.classList.remove('seguro'); mandar({ tipo: 'segurar', on: false }); };
+    const segura = () => { pao.classList.add('seguro'); navigator.vibrate?.(40); mandar({ tipo: 'segurar', on: true }); };
+    const pao = h('button.pao', { 'aria-label': 'Segurar o pão', oncontextmenu: ev => ev.preventDefault() }, h('span', 'Segure'));
+    if (teste) pao.onclick = () => (pao.classList.contains('seguro') ? solta() : segura()); // um mouse só não segura seis
+    else {
+      pao.onpointerdown = ev => { pao.setPointerCapture(ev.pointerId); segura(); };
+      pao.onpointerup = pao.onpointercancel = () => pao.classList.contains('seguro') && solta();
+    }
+    return [h('h2', 'Partam o pão juntos'), pao, h('p', teste ? 'Toque para segurar. Precisa de todos.' : 'Mantenha o dedo no pão. Ele só se parte quando todos seguram ao mesmo tempo.')];
+  },
+  corrida: () => {
+    let total = Math.round(s.corrida[id] || 0), junta = 0, ultimo = null;
+    const barra = h('i'), aviso = h('p', 'Alterne os pés, o mais rápido que puder.');
+    const pisar = lado => ev => {
+      ev.preventDefault();
+      if (lado === ultimo) return;
+      ultimo = lado; total++; junta += teste ? 4 : 1; if (teste) total += 3;
+      pes[lado].classList.add('pisou'); pes[1 - lado].classList.remove('pisou');
+      barra.style.width = Math.min(100, (total / CORRIDA) * 100) + '%';
+      if (total >= CORRIDA) aviso.textContent = 'Você chegou! Continue correndo para puxar quem ficou para trás.';
+    };
+    const pes = ['Esquerdo', 'Direito'].map((t, i) => h('button.pe', { onpointerdown: pisar(i) }, t));
+    barra.style.width = Math.min(100, (total / CORRIDA) * 100) + '%';
+    clearInterval(envio);
+    envio = setInterval(() => {
+      if (!pes[0].isConnected) return clearInterval(envio);
+      if (junta) { mandar({ tipo: 'correr', n: Math.min(12, junta) }); junta = 0; }
+    }, 250);
+    return [h('h2', 'Corra para Jerusalém!'), h('div.barra', barra), h('div.pes', pes), aviso];
+  },
   ramos: (eu, e) => {
     const r = s.acesos.length;
+    if (s.palpite) {
+      if (s.palpite.votos[id] != null) return [h('h2', 'Palpite enviado'), h('p', 'O pergaminho acende quando todos responderem.')];
+      return [h('p.voz', e.ramos[r][0]), h('h2', e.palpite), h('div.opcoes', s.palpite.opcoes.map((t, n) => botao(t, () => ({ tipo: 'palpitar', ramo: r, n }), '.opcao')))];
+    }
+    const anterior = r > 0 && h('p.resultado', `${s.acertos[r - 1].includes(id) ? 'Você acertou' : 'Era outra resposta'}: ${e.ramos[r - 1][2]}.`);
     if (!s.donos[r].includes(id)) {
       const meu = s.donos.findIndex((d, i) => i > r && d.includes(id));
       const lendo = s.donos[r].map(x => s.pessoas.find(p => p.id === x)?.nome);
-      return [h('h2', `${lendo.join(' e ')} ${lendo.length > 1 ? 'estão' : 'está'} lendo ${e.ramos[r][0]}`),
+      return [anterior, h('h2', `${lendo.join(' e ')} ${lendo.length > 1 ? 'estão' : 'está'} lendo ${e.ramos[r][0]}`),
         h('p', meu < 0 ? 'Ouça e guarde o texto que mais mexer com você.' : meu === r + 1 ? `Prepare-se, o próximo é o seu: ${e.ramos[meu][0]}.` : `Você lê ${e.ramos[meu][0]}. O celular avisa na sua vez.`)];
     }
     const [ref, texto] = e.ramos[r];
     const junto = s.donos[r].filter(x => x !== id).map(x => s.pessoas.find(p => p.id === x)?.nome);
-    return [h('p.voz', ref), h('blockquote', texto),
+    return [anterior, h('p.voz', ref), h('blockquote', texto),
       junto.length > 0 && h('p.suave', `Leia junto com ${junto.join(' e ')}.`),
-      botao('Li, acender o pergaminho', () => ({ tipo: 'acender', ramo: r }))];
+      botao('Terminei de ler', () => ({ tipo: 'acender', ramo: r }))];
   },
   conversar: (eu, e) => [h('h2', e.conversa), h('p', e.semTela ? 'Vire o celular para baixo. Esta parte é só conversa.' : 'Conversem sem pressa. O mapa espera.')],
   fim: () => [h('h2', ESTUDO.fim.frase), h('p', ESTUDO.fim.convite)],
@@ -123,9 +162,9 @@ function desenhar() {
   const eu = s?.pessoas.find(p => p.id === id);
   const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? (s.pessoas.length >= s.vagas ? 'cheia' : 'entrar') : passo.tipo;
   // Só redesenha quando muda algo para esta pessoa, para não apagar o que ela está digitando.
-  const nova = tipo === 'entrar' ? 'entrar' + erro : JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
+  const nova = tipo === 'entrar' ? 'entrar' + erro : JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos, s.palpite?.opcoes, s.palpite?.votos[id]], tipo === 'clima' && s.votos[id], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
   if (nova === tela) return;
-  const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && s.donos[s.acesos.length]?.includes(id));
+  const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && (s.palpite ? s.palpite.votos[id] == null : s.donos[s.acesos.length]?.includes(id))) || ['clima', 'pao', 'corrida'].includes(tipo);
   if (minhaVez && tela) navigator.vibrate?.(80);
   tela = nova;
   document.body.dataset.etapa = passo?.etapa || 0;
@@ -137,7 +176,7 @@ function desenhar() {
     && h('div.reacoes', ['Amém', 'Isso me tocou', 'Quero falar'].map((t, i) => botao(t, () => ({ tipo: 'reagir', ramo: i, em: undefined }), '.leve')));
   const controles = lidera && (tipo === 'sala'
     ? botao('Começar a caminhada', () => ({ tipo: 'comecar' }))
-    : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'ler' ? 'Pular esta fala' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
+    : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'ler' ? 'Pular esta fala' : ['clima', 'pao', 'corrida'].includes(tipo) || s.palpite ? 'Seguir sem esperar' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
   const relogio = lidera && tipo === 'conversar' && h('p.suave', { id: 'relogio' });
   app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), reacoes || '', relogio || '', controles || '');
   marcarTempo();

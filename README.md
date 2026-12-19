@@ -15,15 +15,15 @@ Deixe a página da sala aberta no computador: é ela que recebe os celulares. "S
 
 ## Roteiro de 30 minutos
 
-| Etapa | Texto | O que acontece | Tempo |
+| Etapa | Texto | Jogo | Tempo |
 |---|---|---|---|
 | Entrada | | Nome, foto e quem conduz | 2 min |
-| A estrada | Lucas 24:13-24 | Leitura em 4 vozes, "Eu esperava que..." e conversa | 9 min |
-| As Escrituras | Lucas 24:25-27 | Leitura em 2 vozes, seis pergaminhos e conversa | 8 min |
-| A mesa | Lucas 24:28-32 | Leitura em 2 vozes e conversa sem celular | 6 min |
-| A volta | Lucas 24:33-36 | Leitura, "Esta semana eu vou..." e oração | 5 min |
+| A estrada | Lucas 24:13-24 | **O céu do grupo:** cada um diz como chegou e o tempo no mapa muda | 9 min |
+| As Escrituras | Lucas 24:25-27 | **Seis pergaminhos:** um lê, todos dão um palpite sobre o que o texto mostrava de Jesus | 8 min |
+| A mesa | Lucas 24:28-32 | **Partir o pão:** só se parte quando todos seguram ao mesmo tempo | 6 min |
+| A volta | Lucas 24:33-36 | **Corrida para Jerusalém:** quem chega primeiro puxa quem ficou para trás | 5 min |
 
-Com 6 pessoas, cada uma lê pelo menos uma voz da história e um pergaminho. Quem conduz vê no próprio celular há quanto tempo dura a conversa.
+Não há ranking: todos os jogos são cooperativos. Com 6 pessoas, cada uma lê pelo menos uma voz da história e um pergaminho. Quem conduz vê no próprio celular há quanto tempo dura a conversa e pode seguir sem esperar.
 
 ## Como os celulares se conectam
 
@@ -41,6 +41,7 @@ Não há login: quem tem o código entra na sala. O código é sorteado a cada e
 | `sala.js` | Regras do encontro e sincronia |
 | `mapa.js` | Tela grande: textos, balões e controles |
 | `mundo3d.js` | O mundo em Three.js: estrada, cenário, peões, câmera |
+| `som.js` | Sons gerados na hora, sem arquivos |
 | `rosto.js` | Redução da foto e desenhos sorteados |
 | `celular.js` | Tela de cada pessoa |
 
