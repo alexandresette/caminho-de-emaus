@@ -140,3 +140,4 @@ video.previa { transform: scaleX(-1); background: #000; }
 #app .barra { height: 18px; }
 @media (prefers-reduced-motion: reduce) { .presentes li { transition: none; } }
 @media (orientation: portrait) { .escolhas { grid-template-columns: 1fr; } }
+body[data-jogo='sala'] #controles button { background: rgba(21,25,63,.88); opacity: 1; }
