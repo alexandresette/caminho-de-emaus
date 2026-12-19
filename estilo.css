@@ -73,9 +73,9 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 #app .carta { display: grid; gap: 14px; }
 
 /* ---------- celulares simulados (modo de teste) ---------- */
-#celulares { position: fixed; right: 24px; bottom: 84px; display: flex; gap: 12px; }
+#celulares { position: fixed; right: 24px; bottom: 80px; display: flex; gap: 12px; }
 #celulares.some { visibility: hidden; }
-#celulares div { width: 200px; height: 370px; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 3px #0c1028, 0 10px 40px rgba(12,16,40,.6); }
-#celulares iframe { width: 364px; height: 673px; border: 0; transform: scale(.55); transform-origin: 0 0; }
+#celulares div { width: 164px; height: 303px; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 3px #0c1028, 0 10px 40px rgba(12,16,40,.6); }
+#celulares iframe { width: 364px; height: 673px; border: 0; transform: scale(.45); transform-origin: 0 0; }
 #esconder { position: fixed; right: 24px; top: 20px; font-size: 1rem; background: rgba(21,25,63,.75); }
 @media (orientation: portrait) { #celulares { top: 72px; bottom: auto; } }
