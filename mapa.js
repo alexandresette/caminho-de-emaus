@@ -47,12 +47,24 @@ function qr() {
   return el;
 }
 
+// No modo de teste, os celulares são quadros dentro da própria tela.
+let simulados = 0;
+function simular() {
+  $('celulares').append(h('div', h('iframe', { src: `celular.html?sala=${codigo}&teste=${++simulados}`, title: 'Celular ' + simulados })));
+  $('esconder').hidden = false;
+  desenhar();
+}
+$('esconder').onclick = () => {
+  const some = $('celulares').classList.toggle('some');
+  $('esconder').textContent = some ? 'Mostrar celulares' : 'Esconder celulares';
+};
+
 const telas = {
   sala: () => [
     h('h1', ESTUDO.titulo),
     MODO_TESTE
-      ? h('div.entrada', h('div', h('p', 'Modo de teste: abra alguns celulares em janelas deste navegador.'),
-          h('p', { style: 'margin-top:1em' }, h('button.leve', { onclick: () => window.open(link, '_blank', 'popup,width=400,height=780') }, 'Abrir um celular'))))
+      ? h('div.entrada', h('div', h('p', 'Modo de teste: abra até três celulares aqui mesmo e entre com nomes diferentes.'),
+          h('p', { style: 'margin-top:1em' }, h('button.leve', { disabled: simulados >= 3, onclick: simular }, 'Abrir um celular'))))
       : h('div.entrada', qr(), h('div', h('p', 'Aponte a câmera do celular para entrar.'), h('p.suave', 'Código da sala'), h('p.codigo', codigo))),
     s.pessoas.length ? h('ul.lista', s.pessoas.map(pessoa)) : h('p.suave', 'Ninguém entrou ainda.'),
     h('div', h('button', { disabled: !s.pessoas.length, onclick: () => agir({ tipo: 'comecar' }) }, 'Começar a caminhada')),
@@ -124,7 +136,7 @@ function encerrar() {
 $('avancar').onclick = () => agir({ tipo: 'avancar' });
 $('voltar').onclick = () => agir({ tipo: 'voltar' });
 addEventListener('keydown', e => {
-  if (e.repeat) return;
+  if (e.repeat || passoDe(s).tipo === 'sala') return;
   if (e.key === 'ArrowRight') agir({ tipo: 'avancar' });
   if (e.key === 'ArrowLeft') agir({ tipo: 'voltar' });
 });

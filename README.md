@@ -13,7 +13,7 @@ Mapa: https://alexandresette.github.io/caminho-de-emaus/
 
 ## Modo de teste
 
-Enquanto `config.js` estiver sem a URL do Firebase, o mapa e os celulares só conversam entre janelas do mesmo navegador. Use o botão "Abrir um celular".
+Enquanto `config.js` estiver sem a URL do Firebase, o mapa e os celulares só conversam dentro do mesmo navegador. O botão "Abrir um celular" simula até três pessoas na própria tela.
 
 ## Ligar os celulares (Firebase)
 

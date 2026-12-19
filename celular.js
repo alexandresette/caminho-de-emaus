@@ -5,8 +5,9 @@ import { h, ponto } from './dom.js';
 
 const app = document.getElementById('app');
 const codigo = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '');
-const id = sessionStorage.getItem('id') || 'p' + crypto.getRandomValues(new Uint32Array(2)).join('');
-sessionStorage.setItem('id', id);
+const chave = 'id' + (new URLSearchParams(location.search).get('teste') || ''); // cada celular simulado tem o seu
+const id = sessionStorage.getItem(chave) || 'p' + crypto.getRandomValues(new Uint32Array(2)).join('');
+sessionStorage.setItem(chave, id);
 
 let s, sala, tela, erro = '';
 const mandar = acao => {
