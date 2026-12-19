@@ -1,5 +1,6 @@
 // O mundo do jogo: a estrada de Jerusalém a Emaús em maquete 3D, com um peão de foto por pessoa.
 import * as THREE from './vendor/three.min.js';
+import { criarCenaPao, DURACAO } from './pao3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -359,7 +360,8 @@ export function criarMundo(tela, aoProjetar) {
   // Brilho suave nas luzes. Se o computador não acompanhar, a qualidade cai sozinha.
   const composer = new THREE.EffectComposer(render);
   composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
-  composer.addPass(new THREE.RenderPass(cena, camera));
+  const passe = new THREE.RenderPass(cena, camera); composer.addPass(passe);
+  let filme = null, tFilme = -1; // cena do pão em tela cheia; -1 = fora do ar
   composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.55, 0.92)); composer.addPass(new THREE.OutputPass());
   let nivel = 0, conta = 0, desdeQ = performance.now();
   function medirFluidez(agora) {
@@ -516,7 +518,17 @@ export function criarMundo(tela, aoProjetar) {
     cena.fog.near = lerp(cam.dist + 22, cam.dist - 4, Math.min(1, nevoa * 1.5)); cena.fog.far = lerp(cam.dist + 85, cam.dist + 30, Math.min(1, nevoa * 1.5));
     sol.target.position.copy(olhar); sol.position.copy(olhar).add(d.dir.clone().multiplyScalar(1.7));
     const meia = geral ? 42 : 30; if (sol.shadow.camera.right !== meia) { Object.assign(sol.shadow.camera, { left: -meia, right: meia, top: meia * 0.85, bottom: -meia * 0.85 }); sol.shadow.camera.updateProjectionMatrix(); }
+    if (tFilme >= 0) {
+      tFilme += dt;
+      if (tFilme > DURACAO + 1) tFilme = -1; // segurança: quem encerra é o mapa.js
+    }
     if (!desenhar) return;
+    if (tFilme >= 0) {
+      filme.mover(tFilme, larg, alt); passe.scene = filme.cena; passe.camera = filme.camera;
+      if (nivel < 1) composer.render(); else render.render(filme.cena, filme.camera);
+      return;
+    }
+    passe.scene = cena; passe.camera = camera;
     camera.updateMatrixWorld(); if (nivel < 1) composer.render(); else render.render(cena, camera);
     const projetar = p => { const v = p.clone().project(camera); return { x: (v.x * 0.5 + 0.5) * larg, y: (-v.y * 0.5 + 0.5) * alt, visivel: v.z < 1 }; };
     aoProjetar({
@@ -534,6 +546,9 @@ export function criarMundo(tela, aoProjetar) {
   return {
     montarCasas,
     congelar: seg => { rodando = false; for (let i = 0; i < seg * 20; i++) quadro(0.05, false); quadro(0.016); },
+    prepararFilme: () => { filme ??= criarCenaPao(halo); },
+    rodarFilme: () => { filme ??= criarCenaPao(halo); tFilme = 0; },
+    pararFilme: () => { tFilme = -1; },
     clarao: () => { brilhoPao = 1; for (const p of peoes.values()) p.salto = 1; },
     alternarVisao: () => (visao = !visao),
     pular: id => { const p = peoes.get(id); if (p) p.salto = 1; },

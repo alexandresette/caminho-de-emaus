@@ -97,6 +97,10 @@ const telas = {
     ? [h('h2', 'Olhe o céu do mapa'), h('p', 'Ele está mudando com a resposta de cada um.')]
     : [h('h2', e.pausa.pergunta), h('div.opcoes', e.pausa.opcoes.map((t, n) => botao(t, () => ({ tipo: 'clima', n }), '.opcao'))), h('p.suave', 'Ninguém vê o que você escolheu. Só o tempo no mapa muda.')],
   pao: () => {
+    if (s.partindo) {
+      navigator.vibrate?.([30, 400, 40, 350, 50, 300, 60, 250, 70, 200, 80, 900, 500]);
+      return [h('h2', 'Olhem para a tela'), h('div.partido', { 'aria-hidden': 'true' }, h('i'), h('i')), h('p', 'O pão está se partindo.')];
+    }
     const solta = () => { pao.classList.remove('seguro'); mandar({ tipo: 'segurar', on: false }); };
     const segura = () => { pao.classList.add('seguro'); navigator.vibrate?.(40); mandar({ tipo: 'segurar', on: true }); };
     const pao = h('button.pao', { 'aria-label': 'Segurar o pão', oncontextmenu: ev => ev.preventDefault() }, h('span', 'Segure'));
@@ -162,7 +166,7 @@ function desenhar() {
   const eu = s?.pessoas.find(p => p.id === id);
   const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? (s.pessoas.length >= s.vagas ? 'cheia' : 'entrar') : passo.tipo;
   // Só redesenha quando muda algo para esta pessoa, para não apagar o que ela está digitando.
-  const nova = tipo === 'entrar' ? 'entrar' + erro : JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos, s.palpite?.opcoes, s.palpite?.votos[id]], tipo === 'clima' && s.votos[id], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
+  const nova = tipo === 'entrar' ? 'entrar' + erro : JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos, s.palpite?.opcoes, s.palpite?.votos[id]], tipo === 'clima' && s.votos[id], s?.partindo, s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
   if (nova === tela) return;
   const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && (s.palpite ? s.palpite.votos[id] == null : s.donos[s.acesos.length]?.includes(id))) || ['clima', 'pao', 'corrida'].includes(tipo);
   if (minhaVez && tela) navigator.vibrate?.(80);

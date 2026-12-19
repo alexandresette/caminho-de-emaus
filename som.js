@@ -47,9 +47,9 @@ async function carregarTrilha(nome) {
 }
 
 // Qual trilha e em que altura: baixa durante a leitura e a conversa, alta quando o grupo está jogando.
-function mixagem({ tipo, etapa, depoisDaCorrida }) {
+function mixagem({ tipo, etapa, depoisDaCorrida, partindo }) {
   const intima = etapa === 2 || depoisDaCorrida || ['conversar', 'responder', 'fim'].includes(tipo);
-  const altura = { sala: 0.5, ler: 0.13, ramos: 0.15, conversar: 0.13, responder: 0.3, clima: 0.32, pao: 0.42, corrida: 0.62, fim: 0.5 }[tipo] ?? 0.2;
+  const altura = partindo ? 0.7 : { sala: 0.5, ler: 0.13, ramos: 0.15, conversar: 0.13, responder: 0.3, clima: 0.32, pao: 0.42, corrida: 0.62, fim: 0.5 }[tipo] ?? 0.2;
   return { aventura: intima ? 0 : altura, intima: intima ? altura : 0 };
 }
 
@@ -59,7 +59,8 @@ const TOQUES = {
   lampiao: n => sino(NOTAS[(n || 0) % NOTAS.length], 0.09),
   reacao: () => tocar(520, { para: 780, dur: 0.16, vol: 0.06, tipo: 'triangle' }),
   pergaminho: n => [0, 2, 4].forEach((k, i) => sino(NOTAS[(n + k) % NOTAS.length], 0.1, i * 0.12)),
-  pao: () => { sopro(900, 0.7, 0.35, 0.8); sopro(2400, 0.8, 0.18, 0.5, 0.05); [2, 4, 5, 7, 8].forEach((n, i) => sino(NOTAS[n], 0.1, 0.35 + i * 0.16)); },
+  tensao: () => { [146.83, 220, 293.66].forEach((f, i) => tocar(f, { dur: 3.9, vol: 0.05, para: f * 1.5, tipo: 'triangle', atraso: i * 0.1 })); [0, 0.9, 1.7, 2.4, 2.9, 3.2, 3.45].forEach(a => sopro(1500 + a * 400, 3, 0.07, 0.12 + a * 0.06, a)); },
+  pao: () => { tocar(73.4, { dur: 2.4, vol: 0.3, para: 49 }); sopro(900, 0.7, 0.35, 0.8); sopro(2400, 0.8, 0.18, 0.5, 0.05); [2, 4, 5, 7, 8].forEach((n, i) => sino(NOTAS[n], 0.1, 0.35 + i * 0.16)); },
   fim: () => [0, 2, 3, 5, 7, 8].forEach((n, i) => sino(NOTAS[n], 0.1, i * 0.28)),
 };
 

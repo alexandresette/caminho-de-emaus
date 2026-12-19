@@ -23,7 +23,7 @@ export const CORES = ['#ffd27a', '#8fd3e8', '#f59ac0', '#a8dc8c', '#c3a6ff', '#f
 export const estadoInicial = (vagas = 6) => ({
   vagas, passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
   papeis: {}, respostas: [], responderam: [], donos: [], acesos: [],
-  votos: {}, ceu: null, palpite: null, acertos: [], segurando: [], corrida: {},
+  votos: {}, ceu: null, palpite: null, acertos: [], segurando: [], corrida: {}, partindo: false,
 });
 
 const embaralhar = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -35,6 +35,7 @@ function irPara(s, passo) {
   s.desde = Date.now();
   s.palpite = null;
   s.segurando = [];
+  s.partindo = false;
   const ids = s.pessoas.map(p => p.id);
   if (tipo === 'ler' && !s.papeis[etapa]) {
     s.papeis[etapa] = {};
@@ -121,10 +122,12 @@ export function aplicar(s, a, naTela = false) {
     s.ceu[a.n]++;
     if (s.pessoas.every(p => s.votos[p.id])) irPara(s, s.passo + 1);
   } else if (a.tipo === 'segurar') {
-    if (tipo !== 'pao' || !eu) return;
+    if (tipo !== 'pao' || !eu || s.partindo) return;
     s.segurando = s.segurando.filter(id => id !== a.id).concat(a.on ? [a.id] : []);
   } else if (a.tipo === 'partir') {
-    if (naTela && tipo === 'pao' && s.pessoas.every(p => s.segurando.includes(p.id))) irPara(s, s.passo + 1);
+    if (naTela && tipo === 'pao' && s.pessoas.every(p => s.segurando.includes(p.id))) s.partindo = true;
+  } else if (a.tipo === 'partiu') {
+    if (naTela && s.partindo) irPara(s, s.passo + 1);
   } else if (a.tipo === 'correr') {
     if (tipo !== 'corrida' || !eu) return;
     let n = Math.max(0, Math.min(12, Number(a.n) || 0));

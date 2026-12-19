@@ -2,6 +2,7 @@
 import { ESTUDO } from './estudo.js';
 import { som } from './som.js';
 import { aplicar, CORRIDA, criarSala, estadoInicial, falaDe, leitorDe, nomeVoz, novoCodigo, passoDe } from './sala.js';
+import { DURACAO, ESTALO } from './pao3d.js';
 import { criarMundo } from './mundo3d.js';
 import { viajante } from './rosto.js';
 import { h, ponto } from './dom.js';
@@ -180,10 +181,12 @@ function desenhar() {
   $('voltar').hidden = tipo === 'sala';
   $('avancar').hidden = $('visao').hidden = tipo === 'fim' || tipo === 'sala';
   document.body.dataset.jogo = tipo;
+  if (tipo === 'pao' && !s.partindo) setTimeout(() => mapa?.prepararFilme(), 300); // deixa a cena pronta, para não engasgar na hora
+  projetarFilme(tipo === 'pao' && s.partindo);
   const vez = tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' && !s.palpite ? s.donos[s.acesos.length] || [] : [];
   arrumarSimulados(tipo, vez);
   atualizarMapa(vez);
-  som.cena({ tipo, etapa, ceu: s.ceu, depoisDaCorrida: etapa === 3 && s.fala >= e.pausa.apos && tipo !== 'corrida' });
+  som.cena({ partindo: s.partindo, tipo, etapa, ceu: s.ceu, depoisDaCorrida: etapa === 3 && s.fala >= e.pausa.apos && tipo !== 'corrida' });
 }
 
 // Onde o grupo está: em fila na estrada (t), parado numa estação ou correndo de volta.
@@ -224,7 +227,7 @@ function agir(acao, naTela = true) {
     if (acao.tipo === 'correr' && s.passo === passo) { som.toque('passo'); atualizarMapa(); return; }
     if (JSON.stringify(s) !== antes) desenhar();
     if (s.pessoas.length > gente) som.toque('entrou');
-    else if (acao.tipo === 'partir' && s.passo > passo) { som.toque('pao'); mapa?.clarao(); }
+    else if (acao.tipo === 'partiu' && s.passo > passo) mapa?.clarao();
     else if (s.acesos.length > acesos) som.toque('pergaminho', acesos);
     else if (s.segurando.length > cheios) som.toque('lampiao', s.segurando.length);
     else if (passoDe(s).tipo === 'fim' && s.passo > passo) som.toque('fim');
@@ -234,10 +237,29 @@ function agir(acao, naTela = true) {
   publicar();
 }
 
+// Cena em tela cheia, com as palavras de Lucas 24:30-31 entrando no tempo da imagem.
+const CENAS = [[0.5, 'Tomou um pão,'], [2, 'deu graças,'], [ESTALO, 'partiu-o e o deu a eles...'], [5.9, 'De repente, os seus olhos foram abertos e eles o reconheceram!']];
+let rolos = [];
+function projetarFilme(rodar) {
+  const tela = $('cinema');
+  if (rodar === !tela.hidden) return;
+  rolos.forEach(clearTimeout); rolos = [];
+  tela.hidden = !rodar;
+  document.body.classList.toggle('filme', rodar);
+  if (!rodar) { mapa?.pararFilme(); return; }
+  mapa?.rodarFilme(); som.toque('tensao');
+  const legenda = h('p'), fotos = h('ul.repartido', s.pessoas.map((p, i) => h('li', { style: `animation-delay: ${ESTALO + 0.7 + i * 0.16}s` }, retrato(p))));
+  tela.replaceChildren(fotos, legenda, h('div.fecha', { style: `animation-delay: ${DURACAO - 0.7}s` }));
+  const em = (t, f) => rolos.push(setTimeout(f, t * 1000));
+  for (const [t, texto] of CENAS) em(t, () => { legenda.textContent = texto; legenda.style.animation = 'none'; void legenda.offsetWidth; legenda.style.animation = ''; });
+  em(ESTALO, () => som.toque('pao'));
+  em(DURACAO, () => agir({ tipo: 'partiu' }));
+}
+
 // O pão se parte depois de três segundos com todos segurando.
 let espera;
 function vigiarPao() {
-  const todos = passoDe(s).tipo === 'pao' && s.segurando.length === s.pessoas.length;
+  const todos = passoDe(s).tipo === 'pao' && !s.partindo && s.segurando.length === s.pessoas.length;
   if (!todos) { clearTimeout(espera); espera = null; }
   else espera ??= setTimeout(() => { espera = null; agir({ tipo: 'partir' }); }, 3000);
 }
@@ -277,5 +299,6 @@ function abrir() {
 
 const reabrir = Number(sessionStorage.getItem('simulados')) || 0;
 if (codigo) ligar(); else desenhar();
+vigiarPao();
 for (let i = 0; i < reabrir; i++) simular();
 globalThis.__mapa = mapa;
