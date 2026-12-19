@@ -210,7 +210,7 @@ export function criarMundo(tela, aoProjetar) {
       ms.forEach((m, q) => { m.setMatrixAt(k, o.matrix); if (pecas[q][2]) m.setColorAt(k, new THREE.Color(pecas[q][2][Math.floor(rnd() * pecas[q][2].length)])); }); k++;
     }
   };
-  const livre = (x, z, d) => d > 3 && (d > 8.5 || !naFrente(x, z)) && Math.hypot(x + 37, z + 6) > 12 && Math.hypot(x - MESA.x, z - MESA.z) > 8.5 && Math.hypot((x - ESTACOES[1].x) * 0.7, z - ESTACOES[1].z + 4) > 8 && Math.hypot(x - ESTACOES[0].x, z - ESTACOES[0].z) > 6.5;
+  const livre = (x, z, d) => d > 3 && (d > 26 || !naFrente(x, z)) && Math.hypot(x + 37, z + 6) > 12 && Math.hypot(x - MESA.x, z - MESA.z) > 8.5 && Math.hypot((x - ESTACOES[1].x) * 0.7, z - ESTACOES[1].z + 4) > 8 && Math.hypot(x - ESTACOES[0].x, z - ESTACOES[0].z) > 6.5;
   espalhar(120, [[cil(0.14, 0.24, 1.5, 6).translate(0, 0.7, 0), T.madeira], [bola(0.95).scale(1.15, 0.8, 1).translate(0.2, 1.9, 0), T.oliva], [bola(0.68).translate(-0.65, 1.65, 0.3), T.olivaCl]], livre, [0.8, 1.45]);
   espalhar(46, [[cil(0.1, 0.16, 0.8, 6).translate(0, 0.3, 0), T.madeira], [new THREE.ConeGeometry(0.62, 3.8, 7).translate(0, 2.3, 0), T.cipreste]], livre, [0.8, 1.4]);
   espalhar(80, [[bola(0.5, 0).scale(1.3, 0.8, 1), T.pedraEsc]], (x, z, d) => d > 2.2 && Math.hypot(x - MESA.x, z - MESA.z) > 7, [0.4, 1.3]);
@@ -366,7 +366,7 @@ export function criarMundo(tela, aoProjetar) {
     conta++;
     if (agora - desdeQ < 4000) return;
     const fps = (conta * 1000) / (agora - desdeQ); conta = 0; desdeQ = agora;
-    if (document.hidden || fps > 38 || fps < 2 || nivel > 2) return;
+    if (document.hidden || fps > 38 || fps < 8 || nivel > 2) return;
     nivel++; // 1: sem brilho, 2: menos resolução, 3: sem sombras
     if (nivel === 2) { render.setPixelRatio(1); medir(); }
     if (nivel === 3) sol.castShadow = false;
