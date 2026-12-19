@@ -1,0 +1,101 @@
+// Celular: mostra só o que esta pessoa precisa fazer agora.
+import { ESTUDO } from './estudo.js';
+import { abrirSala, falaDe, leitorDe, passoDe } from './sala.js';
+import { h, ponto } from './dom.js';
+
+const app = document.getElementById('app');
+const codigo = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '');
+const id = sessionStorage.getItem('id') || 'p' + crypto.getRandomValues(new Uint32Array(2)).join('');
+sessionStorage.setItem('id', id);
+
+let s, sala, tela, erro = '';
+const mandar = acao => {
+  erro = '';
+  Promise.resolve(sala.mandar({ id, em: `${s.passo}.${s.fala}`, ...acao }))
+    .catch(() => { erro = 'Não chegou. Confira a internet e toque de novo.'; tela = null; desenhar(); });
+};
+const botao = (texto, acao, classe = '.acao') => h('button' + classe, {
+  onclick: e => { e.target.disabled = true; setTimeout(() => (e.target.disabled = false), 1500); mandar(acao()); },
+}, texto);
+
+function pedirCodigo() {
+  const campo = h('input', { type: 'text', maxLength: 5, autocapitalize: 'characters', autocomplete: 'off' });
+  app.replaceChildren(h('form.meio', { onsubmit: e => { e.preventDefault(); if (campo.value.trim()) location.search = '?sala=' + encodeURIComponent(campo.value.trim()); } },
+    h('h1', 'Entrar na sala'), h('label', 'Código que aparece na tela do mapa', campo), h('button.acao', 'Continuar')));
+}
+
+const telas = {
+  esperando: () => [h('h2', 'Procurando o mapa'), h('p', 'Deixe a tela do mapa aberta no computador. Se ela já estiver aberta, confira o código da sala.')],
+  entrar: () => {
+    const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true });
+    const lider = h('input', { type: 'checkbox' });
+    return [h('form.meio', { onsubmit: e => { e.preventDefault(); mandar({ tipo: 'entrar', nome: nome.value, lider: lider.checked, em: undefined }); } },
+      h('h1', ESTUDO.titulo), h('label', 'Seu primeiro nome', nome),
+      !s.lider && h('label.linha', lider, 'Eu conduzo o encontro'),
+      h('button.acao', 'Entrar'))];
+  },
+  sala: eu => [h('p.voz', ponto(eu.cor), eu.nome), h('h2', 'Você está no mapa'), h('p', 'Procure a sua luz na tela. A caminhada começa quando todos entrarem.')],
+  ler: (eu, e) => {
+    const [voz, texto] = falaDe(s), leitor = leitorDe(s);
+    if (leitor?.id === id) return [
+      h('p.voz', ponto(eu.cor), e.vozes.length > 1 ? `Sua vez: ${voz}` : 'Sua vez, em voz alta'),
+      h('blockquote', texto), botao('Terminei de ler', () => ({ tipo: 'li' })),
+    ];
+    const minhas = e.vozes.filter(v => s.papeis[v] === id);
+    const proxima = e.falas[s.fala + 1];
+    return [
+      h('h2', `${leitor?.nome} está lendo`),
+      h('p', proxima && s.papeis[proxima[0]] === id ? 'Prepare-se, a próxima fala é sua.'
+        : minhas.length && e.vozes.length > 1 ? `Você lê ${minhas.join(' e ').replace('Narrador', 'o narrador')}. O celular avisa na sua vez.`
+        : 'Acompanhe na tela do mapa.'),
+    ];
+  },
+  responder: (eu, e) => {
+    if (s.responderam.includes(id)) return [h('h2', 'Sua frase chegou'), h('p', 'Ela aparece na tela quando todos terminarem.')];
+    const campo = h('textarea', { maxLength: 120, required: true });
+    return [h('form.carta', { onsubmit: ev => { ev.preventDefault(); mandar({ tipo: 'responder', texto: campo.value }); } },
+      h('h2', e.responder.pergunta), h('label', `${e.responder.inicio}...`, campo),
+      h('p.suave', 'Aparece na tela sem o seu nome.'), h('button.acao', 'Mandar para o mapa'))];
+  },
+  ramos: (eu, e) => {
+    const r = s.donos.findIndex((d, i) => d.includes(id) && !s.acesos.includes(i));
+    if (r < 0) return [h('h2', 'Seu ramo está aceso'), h('p', 'Ouça os outros textos.')];
+    const [ref, texto] = e.ramos.textos[r];
+    const junto = s.donos[r].filter(x => x !== id).map(x => s.pessoas.find(p => p.id === x)?.nome);
+    return [h('p.voz', ref), h('blockquote', texto),
+      junto.length > 0 && h('p.suave', `Leia junto com ${junto.join(' e ')}.`),
+      botao('Li, acender o ramo', () => ({ tipo: 'acender', ramo: r }))];
+  },
+  conversar: (eu, e) => [h('h2', e.conversa), h('p', e.semTela ? 'Vire o celular para baixo. Esta parte é só conversa.' : 'Conversem sem pressa. O mapa espera.')],
+  fim: () => [h('h2', ESTUDO.fim.frase), h('p', ESTUDO.fim.convite)],
+};
+
+function desenhar() {
+  const eu = s?.pessoas.find(p => p.id === id);
+  const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? 'entrar' : passo.tipo;
+  // Só redesenha quando muda algo para esta pessoa, para não apagar o que ela está digitando.
+  const nova = JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
+  if (nova === tela) return;
+  const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && s.donos.some((d, i) => d.includes(id) && !s.acesos.includes(i)));
+  if (minhaVez && tela) navigator.vibrate?.(80);
+  tela = nova;
+  document.body.dataset.etapa = passo?.etapa || 0;
+
+  const lidera = eu && s.lider === id;
+  const controles = lidera && (tipo === 'sala'
+    ? botao('Começar a caminhada', () => ({ tipo: 'comecar' }))
+    : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'ler' ? 'Pular esta fala' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
+  app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), controles || '');
+}
+
+// Mantém a tela acesa durante o encontro, quando o navegador deixa.
+const acordar = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {});
+document.addEventListener('visibilitychange', acordar);
+document.addEventListener('pointerdown', acordar, { once: true });
+
+if (!codigo) pedirCodigo();
+else {
+  sala = abrirSala(codigo);
+  desenhar();
+  sala.ouvirEstado(novo => { s = novo; desenhar(); });
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O caminho de Emaús</title>
+<meta name="description" content="Leitura bíblica em grupo: o mapa acende na tela conforme cada pessoa lê no próprio celular.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%2315193f'/><circle cx='16' cy='16' r='7' fill='%23ff9a3d'/></svg>">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="mapa">
+<canvas id="ceu" aria-label="Mapa neural em 3D"></canvas>
+<div id="rotulos" aria-hidden="true"></div>
+<main id="painel" aria-live="polite"></main>
+<nav id="controles" aria-label="Controles do líder" hidden>
+  <button class="leve" id="voltar">Voltar</button>
+  <button class="leve" id="avancar">Avançar</button>
+</nav>
+<script type="module" src="mapa.js"></script>
+</body>
+</html>
