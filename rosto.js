@@ -25,17 +25,18 @@ export function viajante() {
   return c.toDataURL('image/jpeg', 0.82);
 }
 
-// Corta a foto no centro e reduz, ainda no celular. Só esta miniatura sai do aparelho.
+// Corta no centro e reduz, ainda no celular. Só esta miniatura sai do aparelho.
+export function recortar(fonte, larg, alt) {
+  const c = document.createElement('canvas'); c.width = c.height = TAM;
+  const l = Math.min(larg, alt), topo = (alt - l) * (alt > larg ? 0.35 : 0.5); // em retrato, o rosto costuma ficar mais alto
+  c.getContext('2d').drawImage(fonte, (larg - l) / 2, topo, l, l, 0, 0, TAM, TAM);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
 export function reduzir(arquivo) {
   return new Promise((ok, falha) => {
     const img = new Image(), url = URL.createObjectURL(arquivo);
-    img.onload = () => {
-      const c = document.createElement('canvas'); c.width = c.height = TAM;
-      const l = Math.min(img.naturalWidth, img.naturalHeight);
-      const topo = (img.naturalHeight - l) * (img.naturalHeight > img.naturalWidth ? 0.35 : 0.5); // em retrato, o rosto costuma ficar mais alto
-      c.getContext('2d').drawImage(img, (img.naturalWidth - l) / 2, topo, l, l, 0, 0, TAM, TAM);
-      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.8));
-    };
+    img.onload = () => { const foto = recortar(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); ok(foto); };
     img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('imagem')); };
     img.src = url;
   });

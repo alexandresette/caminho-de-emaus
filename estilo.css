@@ -86,6 +86,9 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 .escolha { display: flex; align-items: center; gap: 18px; }
 .escolha > div { flex: 1; display: grid; gap: 10px; text-align: center; }
 #app .arquivo { display: block; padding: .8em 1em; border-radius: 12px; background: var(--linho); color: #2a1c10; font-weight: 650; cursor: pointer; }
+#app .arquivo.segunda { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5px rgba(246,236,217,.45); }
+#app .texto { padding: .5em; background: none; color: var(--nevoa); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+video.previa { transform: scaleX(-1); background: #000; }
 .arquivo:focus-within { outline: 3px solid var(--lampada); outline-offset: 3px; }
 .oculto { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .reacoes { display: grid; grid-template-columns: 2fr 3fr 3fr; gap: 8px; }

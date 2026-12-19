@@ -7,7 +7,7 @@ Mapa: https://alexandresette.github.io/caminho-de-emaus/
 ## Como usar
 
 1. Abra o mapa no computador. Para usar a TV, ligue um cabo HDMI.
-2. Cada pessoa aponta a câmera para o QR code e entra com nome e foto (ou um desenho sorteado). Quem conduz marca "Eu conduzo o encontro".
+2. Cada pessoa aponta a câmera para o QR code e entra com o nome e uma selfie, uma foto da galeria ou um desenho. Quem conduz marca "Eu conduzo o encontro".
 3. Toque em "Começar a caminhada". As setas do teclado também avançam e voltam.
 4. No fim, use "Encerrar e apagar a sala". Nomes, fotos e respostas são apagados.
 

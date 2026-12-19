@@ -2,7 +2,7 @@
 import { ESTUDO } from './estudo.js';
 import { abrirSala, falaDe, leitorDe, nomeVoz, passoDe } from './sala.js';
 import { h, ponto } from './dom.js';
-import { reduzir, viajante } from './rosto.js';
+import { recortar, reduzir, viajante } from './rosto.js';
 
 const app = document.getElementById('app');
 const codigo = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -33,18 +33,37 @@ const telas = {
   entrar: () => {
     const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true, value: ['', 'Ana', 'Bruno', 'Carla', 'Davi', 'Edu', 'Fê'][teste] || '' });
     const lider = h('input', { type: 'checkbox', checked: teste === 1 && !s.lider });
-    const aviso = h('p.erro', { role: 'alert', hidden: true }, 'Não consegui abrir essa imagem. Tente outra foto.');
+    const aviso = h('p.erro', { role: 'alert', hidden: true });
+    const avisar = texto => { aviso.textContent = texto; aviso.hidden = !texto; };
     const previa = h('img.previa', { src: foto, alt: 'Sua foto no mapa' });
-    const mudar = nova => { foto = previa.src = nova; aviso.hidden = true; };
-    const arquivo = h('input', { type: 'file', accept: 'image/*', className: 'oculto', onchange: () => {
-      if (arquivo.files[0]) reduzir(arquivo.files[0]).then(mudar, () => (aviso.hidden = false));
-    } });
+    const mudar = nova => { foto = previa.src = nova; avisar(''); };
+    const entrada = extra => {
+      const el = h('input.oculto', { type: 'file', accept: 'image/*', ...extra, onchange: () => {
+        if (el.files[0]) reduzir(el.files[0]).then(mudar, () => avisar('Não consegui abrir essa imagem. Tente outra foto.'));
+        el.value = '';
+      } });
+      return el;
+    };
+    // No celular, `capture` abre direto a câmera frontal. No computador, usamos a webcam aqui mesmo.
+    const noCelular = matchMedia('(pointer: coarse)').matches;
+    const video = h('video.previa', { muted: true, playsInline: true, hidden: true });
+    const desligar = () => { video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null; video.hidden = true; previa.hidden = false; };
+    const webcam = h('button.arquivo', { type: 'button', onclick: async () => {
+      if (video.srcObject) { mudar(recortar(video, video.videoWidth, video.videoHeight)); desligar(); webcam.textContent = 'Tirar outra selfie'; return; }
+      try {
+        video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        await video.play(); avisar(''); previa.hidden = true; video.hidden = false; webcam.textContent = 'Fotografar';
+      } catch { desligar(); avisar('Não consegui abrir a câmera. Libere o acesso no navegador ou escolha uma foto da galeria.'); }
+    } }, 'Tirar selfie');
     return [h('form.meio', { onsubmit: e => {
-      e.preventDefault(); sessionStorage.setItem('foto' + chave, foto);
+      e.preventDefault(); desligar(); sessionStorage.setItem('foto' + chave, foto);
       mandar({ tipo: 'entrar', nome: nome.value, lider: lider.checked, foto, em: undefined });
     } },
       h('h1', ESTUDO.titulo),
-      h('div.escolha', previa, h('div', h('label.arquivo', arquivo, 'Colocar minha foto'), h('button.leve', { type: 'button', onclick: () => mudar(viajante()) }, 'Sortear um desenho'))),
+      h('div.escolha', previa, video, h('div',
+        noCelular ? h('label.arquivo', entrada({ capture: 'user' }), 'Tirar selfie') : webcam,
+        h('label.arquivo.segunda', entrada(), 'Escolher da galeria'),
+        h('button.texto', { type: 'button', onclick: () => { desligar(); webcam.textContent = 'Tirar selfie'; mudar(viajante()); } }, 'Usar um desenho'))),
       aviso, h('label', 'Seu primeiro nome', nome),
       !s.lider && h('label.linha', lider, 'Eu conduzo o encontro'),
       h('button.acao', 'Entrar no mapa'))];
@@ -103,7 +122,7 @@ function desenhar() {
   const eu = s?.pessoas.find(p => p.id === id);
   const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? 'entrar' : passo.tipo;
   // Só redesenha quando muda algo para esta pessoa, para não apagar o que ela está digitando.
-  const nova = JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
+  const nova = tipo === 'entrar' ? 'entrar' + erro : JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
   if (nova === tela) return;
   const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && s.donos[s.acesos.length]?.includes(id));
   if (minhaVez && tela) navigator.vibrate?.(80);
