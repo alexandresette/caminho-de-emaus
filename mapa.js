@@ -7,7 +7,8 @@ import { h, ponto } from './dom.js';
 import qrcode from './vendor/qrcode.min.js';
 
 const $ = id => document.getElementById(id);
-const guardado = JSON.parse(sessionStorage.getItem('sala') || 'null'); // sobrevive a um F5
+let guardado = JSON.parse(sessionStorage.getItem('sala') || 'null'); // sobrevive a um F5
+if (!guardado?.s?.vagas) { guardado = null; sessionStorage.clear(); } // sala de uma versão antiga
 let codigo = guardado?.codigo;
 let s = guardado?.s || estadoInicial();
 let vagas = 6, sala, rede = 'abrindo'; // abrindo, pronta ou falhou
@@ -104,7 +105,8 @@ const telas = {
     h('p', s.pessoas.length < s.vagas ? `No mapa: ${s.pessoas.length} de ${s.vagas}` : 'Todos entraram.'),
     h('ul.lista', s.pessoas.map(pessoa), Array.from({ length: s.vagas - s.pessoas.length }, () => h('li.vaga', { 'aria-hidden': 'true' }))),
     h('div.acoes', h('button', { disabled: !s.pessoas.length, onclick: () => agir({ tipo: 'comecar' }) }, 'Começar a caminhada'),
-      h('button.leve', { disabled: simulados >= s.vagas || simulados >= 6, onclick: simular }, 'Simular um celular')),
+      h('button.leve', { disabled: simulados >= s.vagas || simulados >= 6, onclick: simular }, 'Simular um celular'),
+      h('button.leve', { onclick: encerrar }, 'Fechar a sala')),
   ],
   ler: e => {
     const [voz, texto] = falaDe(s), p = leitorDe(s);
