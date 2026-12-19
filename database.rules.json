@@ -12,6 +12,7 @@
             "tipo": { ".validate": "newData.isString() && newData.val().length < 12" },
             "nome": { ".validate": "newData.isString() && newData.val().length <= 18" },
             "texto": { ".validate": "newData.isString() && newData.val().length <= 120" },
+            "foto": { ".validate": "newData.isString() && newData.val().length < 60000 && newData.val().beginsWith('data:image/jpeg;base64,')" },
             "em": { ".validate": "newData.isString() && newData.val().length < 8" },
             "ramo": { ".validate": "newData.isNumber()" },
             "lider": { ".validate": "newData.isBoolean()" },

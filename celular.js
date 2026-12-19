@@ -2,6 +2,7 @@
 import { ESTUDO } from './estudo.js';
 import { abrirSala, falaDe, leitorDe, passoDe } from './sala.js';
 import { h, ponto } from './dom.js';
+import { reduzir, viajante } from './rosto.js';
 
 const app = document.getElementById('app');
 const codigo = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -9,6 +10,8 @@ const chave = 'id' + (new URLSearchParams(location.search).get('teste') || ''); 
 const id = sessionStorage.getItem(chave) || 'p' + crypto.getRandomValues(new Uint32Array(2)).join('');
 sessionStorage.setItem(chave, id);
 
+const teste = Number(new URLSearchParams(location.search).get('teste')) || 0;
+let foto = sessionStorage.getItem('foto' + chave) || viajante();
 let s, sala, tela, erro = '';
 const mandar = acao => {
   erro = '';
@@ -28,14 +31,25 @@ function pedirCodigo() {
 const telas = {
   esperando: () => [h('h2', 'Procurando o mapa'), h('p', 'Deixe a tela do mapa aberta no computador. Se ela já estiver aberta, confira o código da sala.')],
   entrar: () => {
-    const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true });
-    const lider = h('input', { type: 'checkbox' });
-    return [h('form.meio', { onsubmit: e => { e.preventDefault(); mandar({ tipo: 'entrar', nome: nome.value, lider: lider.checked, em: undefined }); } },
-      h('h1', ESTUDO.titulo), h('label', 'Seu primeiro nome', nome),
+    const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true, value: ['', 'Ana', 'Bruno', 'Carla'][teste] || '' });
+    const lider = h('input', { type: 'checkbox', checked: teste === 1 && !s.lider });
+    const aviso = h('p.erro', { role: 'alert', hidden: true }, 'Não consegui abrir essa imagem. Tente outra foto.');
+    const previa = h('img.previa', { src: foto, alt: 'Sua foto no mapa' });
+    const mudar = nova => { foto = previa.src = nova; aviso.hidden = true; };
+    const arquivo = h('input', { type: 'file', accept: 'image/*', className: 'oculto', onchange: () => {
+      if (arquivo.files[0]) reduzir(arquivo.files[0]).then(mudar, () => (aviso.hidden = false));
+    } });
+    return [h('form.meio', { onsubmit: e => {
+      e.preventDefault(); sessionStorage.setItem('foto' + chave, foto);
+      mandar({ tipo: 'entrar', nome: nome.value, lider: lider.checked, foto, em: undefined });
+    } },
+      h('h1', ESTUDO.titulo),
+      h('div.escolha', previa, h('div', h('label.arquivo', arquivo, 'Colocar minha foto'), h('button.leve', { type: 'button', onclick: () => mudar(viajante()) }, 'Sortear um desenho'))),
+      aviso, h('label', 'Seu primeiro nome', nome),
       !s.lider && h('label.linha', lider, 'Eu conduzo o encontro'),
-      h('button.acao', 'Entrar'))];
+      h('button.acao', 'Entrar no mapa'))];
   },
-  sala: eu => [h('p.voz', ponto(eu.cor), eu.nome), h('h2', 'Você está no mapa'), h('p', 'Procure a sua luz na tela. A caminhada começa quando todos entrarem.')],
+  sala: eu => [h('img.previa', { src: foto, alt: '' }), h('h2', `${eu.nome}, você está no mapa`), h('p', 'Procure a sua foto na tela. A caminhada começa quando todos entrarem.')],
   ler: (eu, e) => {
     const [voz, texto] = falaDe(s), leitor = leitorDe(s);
     if (leitor?.id === id) return [
@@ -56,16 +70,16 @@ const telas = {
     const campo = h('textarea', { maxLength: 120, required: true });
     return [h('form.carta', { onsubmit: ev => { ev.preventDefault(); mandar({ tipo: 'responder', texto: campo.value }); } },
       h('h2', e.responder.pergunta), h('label', `${e.responder.inicio}...`, campo),
-      h('p.suave', 'Aparece na tela sem o seu nome.'), h('button.acao', 'Mandar para o mapa'))];
+      h('p.suave', 'Aparece na tela sem o seu nome.'), h('button.acao', 'Mandar para a tela'))];
   },
   ramos: (eu, e) => {
     const r = s.donos.findIndex((d, i) => d.includes(id) && !s.acesos.includes(i));
-    if (r < 0) return [h('h2', 'Seu ramo está aceso'), h('p', 'Ouça os outros textos.')];
+    if (r < 0) return [h('h2', 'Seu pergaminho está aceso'), h('p', 'Ouça os outros textos.')];
     const [ref, texto] = e.ramos.textos[r];
     const junto = s.donos[r].filter(x => x !== id).map(x => s.pessoas.find(p => p.id === x)?.nome);
     return [h('p.voz', ref), h('blockquote', texto),
       junto.length > 0 && h('p.suave', `Leia junto com ${junto.join(' e ')}.`),
-      botao('Li, acender o ramo', () => ({ tipo: 'acender', ramo: r }))];
+      botao('Li, acender o pergaminho', () => ({ tipo: 'acender', ramo: r }))];
   },
   conversar: (eu, e) => [h('h2', e.conversa), h('p', e.semTela ? 'Vire o celular para baixo. Esta parte é só conversa.' : 'Conversem sem pressa. O mapa espera.')],
   fim: () => [h('h2', ESTUDO.fim.frase), h('p', ESTUDO.fim.convite)],
@@ -83,10 +97,14 @@ function desenhar() {
   document.body.dataset.etapa = passo?.etapa || 0;
 
   const lidera = eu && s.lider === id;
+  // Reações: o peão da pessoa pula e mostra um balão. Ficam de fora enquanto ela lê e na conversa sem tela.
+  const etapa = passo && ESTUDO.etapas[passo.etapa];
+  const reacoes = eu && !minhaVez && ['ler', 'ramos', 'conversar'].includes(tipo) && !(etapa.semTela && tipo === 'conversar')
+    && h('div.reacoes', ['Amém', 'Isso me tocou', 'Quero falar'].map((t, i) => botao(t, () => ({ tipo: 'reagir', ramo: i, em: undefined }), '.leve')));
   const controles = lidera && (tipo === 'sala'
     ? botao('Começar a caminhada', () => ({ tipo: 'comecar' }))
     : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'ler' ? 'Pular esta fala' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
-  app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), controles || '');
+  app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), reacoes || '', controles || '');
 }
 
 // Mantém a tela acesa durante o encontro, quando o navegador deixa.
