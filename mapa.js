@@ -33,7 +33,7 @@ function rotulo(chave, classe, texto, p, visivel) {
   if (!el) rotulos.set(chave, (el = $('rotulos').appendChild(h('span.rotulo.' + classe))));
   if (el.textContent !== texto) el.textContent = texto;
   el.style.opacity = visivel && p.visivel ? 1 : 0;
-  const y = classe === 'nome' ? p.y : Math.max(p.y, 48);
+  const y = classe === 'nome' ? p.y : Math.max(p.y, 96);
   el.style.transform = `translate(${p.x}px, ${y}px) translate(-50%, ${classe === 'nome' ? 0 : -100}%)`;
 }
 const baloes = {}; // id -> { texto, ate }

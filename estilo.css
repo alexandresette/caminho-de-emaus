@@ -20,16 +20,18 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 #painel h1 { font-size: clamp(2.2rem, 4.4vw, 5rem); }
 #painel h2 { font-size: clamp(1.5rem, 2.3vw, 2.9rem); }
 .entrada-sala { left: 0; top: 0; bottom: 0; width: min(40vw, 760px); padding: 0 clamp(24px, 3.5vw, 72px); justify-content: center; gap: clamp(16px, 2.8vh, 30px); background: rgba(21,25,63,.9); }
-.caixa { left: 50%; bottom: clamp(16px, 2.6vh, 32px); transform: translateX(-50%); width: min(1500px, 94vw); min-height: 25vh; max-height: 46vh; padding: clamp(18px, 2.2vw, 40px); padding-bottom: clamp(52px, 5.4vw, 74px); gap: .7em; justify-content: center; border-radius: 20px; background: rgba(21,25,63,.93); }
+.caixa { left: 50%; bottom: clamp(12px, 2vh, 26px); transform: translateX(-50%); width: min(1320px, 84vw); max-height: 42vh; padding: clamp(14px, 1.5vw, 28px) clamp(18px, 2vw, 38px); gap: .6em; justify-content: center; border-radius: 20px; background: rgba(21,25,63,.92); font-size: clamp(1rem, 1.15vw, 1.5rem); }
 .fala { display: flex; gap: clamp(18px, 2vw, 38px); align-items: center; }
 .fala > div { flex: 1; min-width: 0; }
-#painel blockquote { margin-top: .25em; font-size: clamp(1.3rem, 2.05vw, 2.6rem); line-height: 1.3; text-wrap: pretty; }
-#painel blockquote.longa { font-size: clamp(1.1rem, 1.6vw, 2rem); }
+#painel blockquote { margin-top: .2em; font-size: clamp(1.2rem, 1.75vw, 2.3rem); line-height: 1.3; text-wrap: pretty; }
+#painel blockquote.longa { font-size: clamp(1.1rem, 1.45vw, 1.9rem); }
+#painel.caixa h2 { font-size: clamp(1.35rem, 1.95vw, 2.5rem); }
+#painel.caixa h1 { font-size: clamp(1.8rem, 3vw, 3.8rem); }
 .quem { display: flex; gap: .35em; flex-wrap: wrap; }
 .quem b { color: var(--lampada); font-weight: 700; }
 .quem .suave { margin-left: auto; }
 .retrato { flex: none; width: 2.3em; height: 2.3em; border-radius: 50%; object-fit: cover; border: 3px solid var(--c); }
-.fala .retrato { width: clamp(84px, 9.5vw, 180px); height: clamp(84px, 9.5vw, 180px); border-width: 6px; }
+.fala .retrato { width: clamp(64px, 6.2vw, 120px); height: clamp(64px, 6.2vw, 120px); border-width: 5px; }
 .ponto { flex: none; width: .75em; height: .75em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .8em var(--c); }
 .grande { font-size: 1.25em; padding: .85em 1.8em; }
 .criar { display: grid; gap: 1.1em; justify-items: start; }
@@ -58,8 +60,8 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 .trilha li.on span { color: var(--lampada); }
 .frases b { font-family: 'Atkinson', sans-serif; font-size: .85em; font-weight: 700; color: var(--lampada); }
 .suave { color: var(--nevoa); }
-#controles { position: fixed; right: calc(max(3vw, 50vw - 750px) + 14px); bottom: calc(clamp(16px, 2.6vh, 32px) + 12px); display: flex; gap: 8px; font-size: .95rem; }
-#controles button { padding: .5em 1em; opacity: .75; }
+#controles { position: fixed; right: 18px; top: 16px; display: flex; gap: 8px; font-size: clamp(.8rem, .85vw, 1.05rem); }
+#controles button { padding: .5em 1em; opacity: .8; background: rgba(21,25,63,.82); }
 #controles button:hover, #controles button:focus-visible { opacity: 1; }
 .rotulo { position: fixed; left: 0; top: 0; white-space: nowrap; pointer-events: none; will-change: transform; transition: opacity .4s; }
 .rotulo.nome { padding: .05em .6em; border-radius: 99px; background: rgba(21,25,63,.82); font-size: clamp(.85rem, 1vw, 1.2rem); font-weight: 650; }
@@ -106,12 +108,12 @@ video.previa { transform: scaleX(-1); background: #000; }
 .reacoes button { padding: .8em .3em; font-size: 1rem; }
 
 /* ---------- celulares simulados (modo de teste) ---------- */
-#celulares { position: fixed; right: 20px; top: 20px; max-width: calc(100vw - 40px); overflow-x: auto; padding: 3px; display: flex; gap: 12px; }
+#celulares { position: fixed; right: 18px; top: 66px; max-width: calc(100vw - 40px); overflow-x: auto; padding: 3px; display: flex; gap: 12px; }
 #celulares.some { visibility: hidden; }
-#celulares.some + #esconder { top: 20px; }
+#celulares.some + #esconder { top: 66px; }
 #celulares div { flex: none; width: 164px; height: 303px; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 3px #0c1028, 0 10px 40px rgba(12,16,40,.6); }
 #celulares iframe { width: 364px; height: 673px; border: 0; transform: scale(.45); transform-origin: 0 0; }
-#esconder { position: fixed; right: 20px; top: 334px; font-size: 1rem; background: rgba(21,25,63,.85); padding: .5em 1em; }
+#esconder { position: fixed; right: 18px; top: 382px; font-size: 1rem; background: rgba(21,25,63,.85); padding: .5em 1em; }
 
 /* ---------- jogos ---------- */
 .barra { height: .7em; border-radius: 99px; background: rgba(246,236,217,.18); overflow: hidden; }
@@ -163,3 +165,4 @@ body[data-jogo='sala'] #controles button { background: rgba(21,25,63,.88); opaci
 @keyframes esquerda { to { transform: translateX(-17%) rotate(-11deg); } }
 @keyframes direita { to { transform: translateX(17%) rotate(11deg); } }
 @media (prefers-reduced-motion: reduce) { #cinema p, .repartido li { animation-duration: .01s; } .partido i { animation-duration: .01s; } }
+#app .aviso { padding: .7em 1em; border-radius: 12px; background: rgba(255,210,122,.14); color: var(--lampada); font-weight: 600; }

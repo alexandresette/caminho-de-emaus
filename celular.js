@@ -28,6 +28,13 @@ function pedirCodigo() {
     h('h1', 'Entrar na sala'), h('label', 'Código que aparece na tela do mapa', campo), h('button.acao', 'Continuar')));
 }
 
+// Quem não está lendo acompanha pela tela principal: aqui nunca aparece o texto da fala dos outros.
+const ouvindo = (nome, varios, aviso) => [
+  h('h2', 'Acompanhe na tela principal'),
+  h('p', `${nome} ${varios ? 'estão' : 'está'} lendo.`),
+  aviso && h('p.aviso', aviso),
+];
+
 const telas = {
   esperando: () => [h('h2', 'Procurando o mapa'), h('p', `Conectando à sala ${codigo}. Isso leva alguns segundos.`), h('p.suave', 'Se demorar, confira se a sala continua aberta no computador e se o código é este mesmo.')],
   cheia: () => [h('h2', 'A sala está cheia'), h('p', `São ${s.vagas} lugares. Peça a quem criou a sala para abrir outra com mais gente.`)],
@@ -79,12 +86,8 @@ const telas = {
     if (voz === 'Todos') return [h('p.voz', 'Todos juntos, em voz alta'), h('blockquote', texto)];
     const minhas = e.vozes.filter(v => papeisDe(s)[v] === id);
     const proxima = s.fala + 1 < passoDe(s).ate && e.falas[s.fala + 1];
-    return [
-      h('h2', `${leitor?.nome} está lendo`),
-      h('p', proxima && papeisDe(s)[proxima[0]] === id ? 'Prepare-se, a próxima fala é sua.'
-        : minhas.length ? `Você lê ${minhas.map(nomeVoz).join(' e ')}. O celular avisa na sua vez.`
-        : 'Acompanhe na tela do mapa.'),
-    ];
+    return ouvindo(leitor?.nome, false, proxima && papeisDe(s)[proxima[0]] === id ? 'Prepare-se, a próxima fala é sua.'
+      : minhas.length && `Você lê ${minhas.map(nomeVoz).join(' e ')}. O celular avisa na sua vez.`);
   },
   responder: (eu, e) => {
     if (s.responderam.includes(id)) return [h('h2', 'Sua frase chegou'), h('p', 'Ela aparece na tela quando todos terminarem.')];
@@ -141,8 +144,8 @@ const telas = {
     if (!s.donos[r].includes(id)) {
       const meu = s.donos.findIndex((d, i) => i > r && d.includes(id));
       const lendo = s.donos[r].map(x => s.pessoas.find(p => p.id === x)?.nome);
-      return [anterior, h('h2', `${lendo.join(' e ')} ${lendo.length > 1 ? 'estão' : 'está'} lendo ${e.ramos[r][0]}`),
-        h('p', meu < 0 ? 'Ouça e guarde o texto que mais mexer com você.' : meu === r + 1 ? `Prepare-se, o próximo é o seu: ${e.ramos[meu][0]}.` : `Você lê ${e.ramos[meu][0]}. O celular avisa na sua vez.`)];
+      return [anterior, ...ouvindo(lendo.join(' e '), lendo.length > 1, meu === r + 1 ? `Prepare-se, o próximo texto é seu: ${e.ramos[meu][0]}.`
+        : meu > 0 && `Você lê ${e.ramos[meu][0]}. O celular avisa na sua vez.`)];
     }
     const [ref, texto] = e.ramos[r];
     const junto = s.donos[r].filter(x => x !== id).map(x => s.pessoas.find(p => p.id === x)?.nome);
