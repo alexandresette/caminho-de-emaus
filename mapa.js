@@ -1,6 +1,6 @@
 // Tela grande: guarda o estado da sala, desenha o mapa e mostra o texto do momento.
 import { ESTUDO } from './estudo.js';
-import { abrirSala, aplicar, estadoInicial, falaDe, leitorDe, MODO_TESTE, nomeVoz, novoCodigo, passoDe } from './sala.js';
+import { aplicar, criarSala, estadoInicial, falaDe, leitorDe, nomeVoz, novoCodigo, passoDe } from './sala.js';
 import { criarMundo } from './mundo3d.js';
 import { viajante } from './rosto.js';
 import { h, ponto } from './dom.js';
@@ -8,10 +8,9 @@ import qrcode from './vendor/qrcode.min.js';
 
 const $ = id => document.getElementById(id);
 const guardado = JSON.parse(sessionStorage.getItem('sala') || 'null'); // sobrevive a um F5
-const codigo = guardado?.codigo || novoCodigo();
+let codigo = guardado?.codigo;
 let s = guardado?.s || estadoInicial();
-const sala = abrirSala(codigo);
-const link = new URL(`celular.html?sala=${codigo}`, location.href).href;
+let vagas = 6, sala, rede = 'abrindo'; // abrindo, pronta ou falhou
 
 // ---------- fotos: ficam só nesta tela, fora do estado que vai para os celulares ----------
 const imagens = {};
@@ -60,14 +59,14 @@ const pessoa = p => h('li', retrato(p), p.nome);
 const nomes = ids => ids.map(id => s.pessoas.find(p => p.id === id)?.nome).filter(Boolean).join(' e ');
 
 function qr() {
-  const q = qrcode(0, 'M');
+  const link = new URL(`celular.html?sala=${codigo}`, location.href).href, q = qrcode(0, 'M');
   q.addData(link); q.make();
   const el = h('div.qr', { role: 'img', 'aria-label': 'QR code para entrar' });
   el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   return el;
 }
 
-// No modo de teste, os celulares são quadros dentro da própria tela.
+// Para testar sozinho: celulares em quadros dentro da própria tela.
 let simulados = 0;
 function simular() {
   $('celulares').append(h('div', h('iframe', { src: `celular.html?sala=${codigo}&teste=${++simulados}`, title: 'Celular ' + simulados })));
@@ -81,14 +80,31 @@ $('esconder').onclick = () => {
 };
 
 const telas = {
+  inicio: () => {
+    const campo = h('input', { type: 'text', maxLength: 5, autocapitalize: 'characters', autocomplete: 'off', required: true, placeholder: 'ABCDE' });
+    return [
+      h('h1', ESTUDO.titulo),
+      h('p', `${ESTUDO.texto}, para ler e caminhar em grupo. Abra a sala nesta tela e cada um entra pelo celular, com nome e foto.`),
+      h('div.criar',
+        h('div.quantos', { role: 'group', 'aria-label': 'Quantas pessoas' },
+          h('span', 'Quantas pessoas?'),
+          h('button.leve', { 'aria-label': 'Menos uma', disabled: vagas <= 1, onclick: () => { vagas--; desenhar(); } }, '−'),
+          h('output', String(vagas)),
+          h('button.leve', { 'aria-label': 'Mais uma', disabled: vagas >= 12, onclick: () => { vagas++; desenhar(); } }, '+')),
+        h('button.grande', { onclick: abrir }, 'Criar sala')),
+      h('form.codigo-sala', { onsubmit: ev => { ev.preventDefault(); location.href = 'celular.html?sala=' + encodeURIComponent(campo.value.trim()); } },
+        h('label', 'Já tem um código?', campo), h('button.leve', 'Entrar na sala')),
+    ];
+  },
   sala: () => [
-    h('h1', ESTUDO.titulo),
-    MODO_TESTE
-      ? h('div.entrada', h('div', h('p', 'Modo de teste: abra até seis celulares aqui mesmo e coloque uma foto em cada um.'),
-          h('p', { style: 'margin-top:1em' }, h('button.leve', { disabled: simulados >= 6, onclick: simular }, 'Abrir um celular'))))
-      : h('div.entrada', qr(), h('div', h('p', 'Aponte a câmera do celular para entrar.'), h('p.suave', 'Código da sala'), h('p.codigo', codigo))),
-    s.pessoas.length ? h('ul.lista', s.pessoas.map(pessoa)) : h('p.suave', 'Ninguém entrou ainda.'),
-    h('div', h('button', { disabled: !s.pessoas.length, onclick: () => agir({ tipo: 'comecar' }) }, 'Começar a caminhada')),
+    h('h1', 'Entre na caminhada'),
+    rede === 'pronta'
+      ? h('div.entrada', qr(), h('div', h('p', 'Aponte a câmera do celular e entre com seu nome e sua foto.'), h('p.suave', 'Código da sala'), h('p.codigo', codigo)))
+      : h('p', rede === 'abrindo' ? 'Abrindo a sala...' : 'Não consegui abrir a sala para os celulares. Confira a internet deste computador. Vou tentando de novo.'),
+    h('p', s.pessoas.length < s.vagas ? `No mapa: ${s.pessoas.length} de ${s.vagas}` : 'Todos entraram.'),
+    h('ul.lista', s.pessoas.map(pessoa), Array.from({ length: s.vagas - s.pessoas.length }, () => h('li.vaga', { 'aria-hidden': 'true' }))),
+    h('div.acoes', h('button', { disabled: !s.pessoas.length, onclick: () => agir({ tipo: 'comecar' }) }, 'Começar a caminhada'),
+      h('button.leve', { disabled: simulados >= s.vagas || simulados >= 6, onclick: simular }, 'Simular um celular')),
   ],
   ler: e => {
     const [voz, texto] = falaDe(s), p = leitorDe(s);
@@ -132,7 +148,7 @@ function arrumarSimulados(tipo, vez) {
 
 function desenhar() {
   const { tipo, etapa } = passoDe(s), e = ESTUDO.etapas[etapa];
-  $('painel').replaceChildren(...telas[tipo](e, etapa).filter(Boolean));
+  $('painel').replaceChildren(...telas[codigo ? tipo : 'inicio'](e, etapa).filter(Boolean));
   $('painel').className = tipo === 'sala' ? 'entrada-sala' : 'caixa';
   $('controles').hidden = tipo === 'sala';
   $('avancar').hidden = $('visao').hidden = tipo === 'fim';
@@ -170,22 +186,33 @@ function agir(acao, naTela = true) {
 function encerrar() {
   sala.apagar();
   sessionStorage.clear();
-  setTimeout(() => location.reload(), 400);
+  setTimeout(() => location.reload(), 600);
 }
 
 $('avancar').onclick = () => agir({ tipo: 'avancar' });
 $('visao').onclick = () => ($('visao').textContent = mapa?.alternarVisao() ? 'Voltar ao grupo' : 'Ver o mapa todo');
 $('voltar').onclick = () => agir({ tipo: 'voltar' });
 addEventListener('keydown', e => {
-  if (e.repeat || passoDe(s).tipo === 'sala') return;
+  if (!sala || e.repeat || passoDe(s).tipo === 'sala') return;
   if (e.key === 'ArrowRight') agir({ tipo: 'avancar' });
   if (e.key === 'ArrowLeft') agir({ tipo: 'voltar' });
 });
-addEventListener('pagehide', () => !MODO_TESTE && sala.apagar()); // fechou o mapa, apaga os dados
+addEventListener('pagehide', () => sala?.apagar()); // fechou o mapa, apaga os dados
 
-const reabrir = MODO_TESTE ? Number(sessionStorage.getItem('simulados')) : 0;
-sala.ouvirAcoes(a => agir(a, false));
-desenhar();
+function ligar() {
+  sala = criarSala(codigo);
+  sala.ouvirAcoes(a => agir(a, false), estado => { if (estado !== rede) { rede = estado; desenhar(); } });
+  desenhar();
+  publicar();
+}
+
+function abrir() {
+  codigo = novoCodigo();
+  s = estadoInicial(vagas);
+  ligar();
+}
+
+const reabrir = Number(sessionStorage.getItem('simulados')) || 0;
+if (codigo) ligar(); else desenhar();
 for (let i = 0; i < reabrir; i++) simular();
-publicar();
 globalThis.__mapa = mapa;

@@ -1,5 +1,5 @@
 // A tela do mapa é a dona do estado. Os celulares mandam ações e recebem o estado de volta.
-import { FIREBASE_URL } from './config.js';
+import { FIREBASE_URL, SERVIDOR } from './config.js';
 import { ESTUDO } from './estudo.js';
 
 // ---------- passos do encontro ----------
@@ -17,8 +17,8 @@ export const nomeVoz = v => ({ Narrador: 'o narrador', Discípulos: 'os discípu
 
 export const CORES = ['#ffd27a', '#8fd3e8', '#f59ac0', '#a8dc8c', '#c3a6ff', '#ff9d6b', '#f3efe2', '#6fe0c0'];
 
-export const estadoInicial = () => ({
-  passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
+export const estadoInicial = (vagas = 6) => ({
+  vagas, passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
   papeis: {}, respostas: [], responderam: [], donos: [], acesos: [],
 });
 
@@ -69,7 +69,7 @@ export function aplicar(s, a, naTela = false) {
     const nome = String(a.nome || '').trim().slice(0, 18);
     if (!nome || !a.id) return;
     if (eu) eu.nome = nome;
-    else if (s.pessoas.length < 12) s.pessoas.push({ id: a.id, nome, cor: CORES[s.pessoas.length % CORES.length] });
+    else if (s.pessoas.length < s.vagas) s.pessoas.push({ id: a.id, nome, cor: CORES[s.pessoas.length % CORES.length] });
     if (a.lider && !s.lider) s.lider = a.id;
   } else if (a.tipo === 'comecar') {
     if (ehLider && s.passo < 0 && s.pessoas.length) irPara(s, 0);
@@ -94,8 +94,9 @@ export function aplicar(s, a, naTela = false) {
 }
 
 // ---------- transporte ----------
-export const MODO_TESTE = !FIREBASE_URL;
+// Os três têm o mesmo formato: publicar, ouvirAcoes e apagar no mapa; mandar e ouvirEstado no celular.
 
+// Celulares simulados: quadros na mesma página.
 function local(codigo) {
   const canal = new BroadcastChannel('emaus-' + codigo);
   return {
@@ -113,6 +114,54 @@ function local(codigo) {
   };
 }
 
+// Conexão direta: o computador do mapa é o ponto central e os celulares se ligam a ele.
+function direta(codigo) {
+  const nome = 'caminho-de-emaus-' + codigo, biblioteca = import('./vendor/peerjs.min.js');
+  let ultimo, conexao;
+  const celulares = new Set();
+  return {
+    publicar: estado => { ultimo = estado; for (const c of celulares) c.send({ estado }); },
+    ouvirAcoes: async (f, aoMudar) => {
+      const { Peer } = await biblioteca;
+      (function abrir() {
+        const eu = new Peer(nome, SERVIDOR);
+        eu.on('open', () => aoMudar('pronta'));
+        eu.on('connection', c => {
+          c.on('open', () => { celulares.add(c); c.send({ estado: ultimo }); });
+          c.on('data', d => d?.acao && f(d.acao));
+          c.on('close', () => celulares.delete(c));
+          c.on('error', () => celulares.delete(c));
+        });
+        eu.on('disconnected', () => setTimeout(() => !eu.destroyed && eu.reconnect(), 2000));
+        eu.on('error', e => {
+          // Depois de um F5, o servidor demora alguns segundos para soltar o nome antigo.
+          if (!['unavailable-id', 'network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) return;
+          if (!eu.open) { aoMudar(e.type === 'unavailable-id' ? 'abrindo' : 'falhou'); eu.destroy(); setTimeout(abrir, 3000); }
+        });
+        addEventListener('pagehide', () => eu.destroy());
+      })();
+      setInterval(() => { for (const c of celulares) c.send({ oi: 1 }); }, 4000);
+    },
+    mandar: acao => { if (!conexao?.open) return Promise.reject(new Error('sem conexão')); conexao.send({ acao }); },
+    ouvirEstado: async f => {
+      const { Peer } = await biblioteca;
+      let eu, visto = 0;
+      const ligar = () => {
+        visto = Date.now(); conexao?.close();
+        conexao = eu.connect(nome, { reliable: true });
+        conexao.on('data', d => { visto = Date.now(); if ('estado' in d) f(d.estado); });
+      };
+      const entrar = () => { eu?.destroy(); visto = Date.now(); eu = new Peer(SERVIDOR); eu.on('open', ligar); eu.on('error', () => {}); };
+      entrar();
+      // Tela bloqueada ou rede trocada derrubam a conexão: refaz sozinho.
+      const conferir = () => Date.now() - visto > 10000 && (eu.open ? ligar() : entrar());
+      setInterval(conferir, 2000);
+      document.addEventListener('visibilitychange', conferir);
+    },
+    apagar: () => { for (const c of celulares) c.send({ estado: null }); },
+  };
+}
+
 // Usa a API REST do Realtime Database, que já transmite mudanças por EventSource. Dispensa SDK.
 function firebase(codigo) {
   const url = p => `${FIREBASE_URL}/salas/${codigo}/${p}.json`;
@@ -124,7 +173,8 @@ function firebase(codigo) {
     // Em fila, para um estado antigo nunca chegar depois de um novo.
     publicar: estado => (fila = fila.then(() => enviar('estado', 'PUT', JSON.stringify(estado))).catch(console.error)),
     mandar: acao => enviar('acoes', 'POST', acao),
-    ouvirAcoes: f => {
+    ouvirAcoes: (f, aoMudar) => {
+      aoMudar('pronta');
       const vistos = new Set();
       const tratar = (chave, acao) => {
         if (!acao || vistos.has(chave)) return;
@@ -146,7 +196,18 @@ function firebase(codigo) {
   };
 }
 
-export const abrirSala = codigo => (MODO_TESTE ? local(codigo) : firebase(codigo));
+const remota = codigo => (FIREBASE_URL ? firebase(codigo) : direta(codigo));
+export const entrarNaSala = (codigo, simulado) => (simulado ? local(codigo) : remota(codigo));
+
+// O mapa atende os dois ao mesmo tempo: celulares de verdade e simulados.
+export function criarSala(codigo) {
+  const vias = [remota(codigo), local(codigo)];
+  return {
+    publicar: estado => vias.forEach(v => v.publicar(estado)),
+    ouvirAcoes: (f, aoMudar) => vias.forEach(v => v.ouvirAcoes(f, aoMudar)),
+    apagar: () => vias.forEach(v => v.apagar()),
+  };
+}
 
 export function novoCodigo() {
   const letras = 'ABCDEFGHJKMNPQRSTUVWXYZ';

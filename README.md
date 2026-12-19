@@ -6,10 +6,12 @@ Mapa: https://alexandresette.github.io/caminho-de-emaus/
 
 ## Como usar
 
-1. Abra o mapa no computador. Para usar a TV, ligue um cabo HDMI.
-2. Cada pessoa aponta a câmera para o QR code e entra com o nome e uma selfie, uma foto da galeria ou um desenho. Quem conduz marca "Eu conduzo o encontro".
+1. Abra o site no computador escolha quantas pessoas vão participar e clique em "Criar sala". Para usar a TV, ligue um cabo HDMI.
+2. Cada pessoa aponta a câmera do celular para o QR code e entra com o nome e uma selfie, uma foto da galeria ou um desenho. Quem conduz marca "Eu conduzo o encontro".
 3. Toque em "Começar a caminhada". As setas do teclado também avançam e voltam.
-4. No fim, use "Encerrar e apagar a sala". Nomes, fotos e respostas são apagados.
+4. No fim, use "Encerrar e apagar a sala".
+
+Deixe a página da sala aberta no computador: é ela que recebe os celulares. "Simular um celular" serve para testar sozinho.
 
 ## Roteiro de 30 minutos
 
@@ -23,20 +25,13 @@ Mapa: https://alexandresette.github.io/caminho-de-emaus/
 
 Com 6 pessoas, cada uma lê pelo menos uma voz da história e um pergaminho. Quem conduz vê no próprio celular há quanto tempo dura a conversa.
 
-## Modo de teste
+## Como os celulares se conectam
 
-Enquanto `config.js` estiver sem a URL do Firebase, o mapa e os celulares só conversam dentro do mesmo navegador. O botão "Abrir um celular" simula até seis pessoas na própria tela.
+A conexão é direta entre cada celular e o computador do mapa (WebRTC, com [PeerJS](https://peerjs.com)). Um servidor público e gratuito só apresenta os aparelhos um ao outro. Nomes, fotos e respostas não ficam guardados em servidor nenhum e somem quando a sala é encerrada. As fotos são cortadas e reduzidas no próprio celular.
 
-## Ligar os celulares (Firebase)
+Não há login: quem tem o código entra na sala. O código é sorteado a cada encontro.
 
-1. Em https://console.firebase.google.com crie um projeto novo. O plano gratuito basta.
-2. Crie um **Realtime Database** em modo bloqueado.
-3. Na aba **Regras**, cole o conteúdo de `database.rules.json` e publique.
-4. Copie a URL do banco (termina em `firebaseio.com` ou `firebasedatabase.app`) para `config.js`, sem a barra final.
-
-As fotos são cortadas e reduzidas no próprio celular antes de sair dele. A tela do mapa guarda a miniatura só durante a sessão.
-
-Não há login: quem tem o código da sala consegue ler e escrever nela. Por isso o código é sorteado a cada encontro e os dados são apagados no fim.
+**Plano B:** redes muito fechadas podem bloquear a conexão direta. Nesse caso, crie um projeto no Firebase com Realtime Database, cole `database.rules.json` na aba Regras e ponha a URL do banco em `config.js`.
 
 ## Arquivos
 
@@ -55,4 +50,4 @@ Sem build e sem servidor. Para rodar local: `python3 -m http.server` e abra http
 
 Texto bíblico: Biblica® Open Nova Bíblia Viva™, © 2007, 2010 Biblica, Inc., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Adaptação: nos diálogos, as falas foram separadas por voz e expressões como "disse ele" foram retiradas; em Lucas 24:19-24, a fala dos dois foi dividida entre Cléopas e o companheiro; os textos do Antigo Testamento aparecem em parte.
 
-Bibliotecas: [Three.js](https://threejs.org) (MIT) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Fontes: Young Serif e Atkinson Hyperlegible Next (SIL OFL).
+Bibliotecas: [Three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Fontes: Young Serif e Atkinson Hyperlegible Next (SIL OFL).

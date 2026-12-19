@@ -31,6 +31,17 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 .retrato { flex: none; width: 2.3em; height: 2.3em; border-radius: 50%; object-fit: cover; border: 3px solid var(--c); }
 .fala .retrato { width: clamp(84px, 9.5vw, 180px); height: clamp(84px, 9.5vw, 180px); border-width: 6px; }
 .ponto { flex: none; width: .75em; height: .75em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .8em var(--c); }
+.grande { font-size: 1.25em; padding: .85em 1.8em; }
+.criar { display: grid; gap: 1.1em; justify-items: start; }
+.quantos { display: flex; align-items: center; gap: .7em; }
+.quantos button { width: 2.6em; height: 2.6em; padding: 0; font-size: 1.1em; }
+.quantos output { min-width: 1.4em; text-align: center; font: 400 2em/1 'Young Serif', serif; }
+.vaga { width: 2.3em; height: 2.3em; border-radius: 50%; border: 2px dashed rgba(246,236,217,.4); }
+.acoes { display: flex; flex-wrap: wrap; gap: .7em; }
+.codigo-sala { display: flex; align-items: flex-end; gap: .7em; }
+.codigo-sala label { display: grid; gap: .4em; color: var(--nevoa); }
+.codigo-sala input { width: 8em; padding: .7em .8em; border-radius: 12px; border: 1.5px solid rgba(246,236,217,.45); background: rgba(0,0,0,.2); color: var(--linho); text-transform: uppercase; letter-spacing: .08em; }
+.codigo-sala input::placeholder { color: rgba(201,192,220,.5); }
 .entrada { display: flex; gap: 1.3em; align-items: center; }
 .qr { flex: none; width: clamp(150px, 15vw, 270px); padding: 12px; border-radius: 10px; background: #fff; }
 .qr svg { display: block; width: 100%; height: auto; }

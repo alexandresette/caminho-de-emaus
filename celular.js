@@ -1,6 +1,6 @@
 // Celular: mostra só o que esta pessoa precisa fazer agora.
 import { ESTUDO } from './estudo.js';
-import { abrirSala, falaDe, leitorDe, nomeVoz, passoDe } from './sala.js';
+import { entrarNaSala, falaDe, leitorDe, nomeVoz, passoDe } from './sala.js';
 import { h, ponto } from './dom.js';
 import { recortar, reduzir, viajante } from './rosto.js';
 
@@ -29,7 +29,8 @@ function pedirCodigo() {
 }
 
 const telas = {
-  esperando: () => [h('h2', 'Procurando o mapa'), h('p', 'Deixe a tela do mapa aberta no computador. Se ela já estiver aberta, confira o código da sala.')],
+  esperando: () => [h('h2', 'Procurando o mapa'), h('p', `Conectando à sala ${codigo}. Isso leva alguns segundos.`), h('p.suave', 'Se demorar, confira se a sala continua aberta no computador e se o código é este mesmo.')],
+  cheia: () => [h('h2', 'A sala está cheia'), h('p', `São ${s.vagas} lugares. Peça a quem criou a sala para abrir outra com mais gente.`)],
   entrar: () => {
     const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true, value: ['', 'Ana', 'Bruno', 'Carla', 'Davi', 'Edu', 'Fê'][teste] || '' });
     const lider = h('input', { type: 'checkbox', checked: teste === 1 && !s.lider });
@@ -120,7 +121,7 @@ setInterval(marcarTempo, 5000);
 
 function desenhar() {
   const eu = s?.pessoas.find(p => p.id === id);
-  const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? 'entrar' : passo.tipo;
+  const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? (s.pessoas.length >= s.vagas ? 'cheia' : 'entrar') : passo.tipo;
   // Só redesenha quando muda algo para esta pessoa, para não apagar o que ela está digitando.
   const nova = tipo === 'entrar' ? 'entrar' + erro : JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
   if (nova === tela) return;
@@ -149,7 +150,7 @@ document.addEventListener('pointerdown', acordar, { once: true });
 
 if (!codigo) pedirCodigo();
 else {
-  sala = abrirSala(codigo);
+  sala = entrarNaSala(codigo, teste);
   desenhar();
   sala.ouvirEstado(novo => { s = novo; desenhar(); });
 }
