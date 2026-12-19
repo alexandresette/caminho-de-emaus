@@ -12,7 +12,7 @@ const TRILHA = new THREE.CatmullRomCurve3([
   V(-31, 0, -3), V(-25, 0, 1.5), V(-18, 0, 5), V(-10, 0, 2.5), V(-5, 0, -3), V(2, 0, -5.5), V(9, 0, -2.5), V(15, 0, 4), V(22, 0, 5), V(28, 0, 0.5),
 ]);
 const AMOSTRAS = TRILHA.getSpacedPoints(240);
-const PARADAS = [0.12, 0.36, 0.64, 1]; // início e fim de cada etapa na estrada
+const PARADAS = [0.12, 0.36, 0.64, 1, 0.2]; // a última etapa é a volta para Jerusalém
 const COMP = TRILHA.getLength();
 const distancia = (x, z) => {
   let m = 1e9;
@@ -36,7 +36,8 @@ const naTrilha = (t, lado = 0) => {
   return p;
 };
 const ESTACOES = PARADAS.slice(1).map(t => naTrilha(t));
-const PERGAMINHOS = [V(-3.6, 0, -4), V(0.2, 0, -5.2), V(4, 0, -4)].map(o => {
+const PERGAMINHOS = [0, 1, 2, 3, 4, 5].map(i => {
+  const o = V((i - 2.5) * 2.9 + 0.9, 0, -5.6 - 0.22 * (2.5 - Math.abs(i - 2.5)) ** 1.5);
   const p = ESTACOES[1].clone().add(o); p.y = altura(p.x, p.z); return p;
 });
 
@@ -146,7 +147,7 @@ export function criarMundo(tela, aoProjetar) {
 
   // os três pergaminhos
   const pergaminhos = PERGAMINHOS.map((p, i) => {
-    const g = new THREE.Group(); g.position.copy(p); g.rotation.y = [0.42, 0, -0.42][i]; cena.add(g);
+    const g = new THREE.Group(); g.position.copy(p); g.rotation.y = (2.5 - i) * 0.13; cena.add(g);
     poe(g, caixa(2.3, 1.8, 1.1), T.pedraEsc, 0, 0, 0); poe(g, caixa(2.6, 0.25, 1.4), T.pedra, 0, 0.95, 0);
     const papel = new THREE.MeshLambertMaterial({ color: '#fff0cc', emissive: '#ffb75a', emissiveIntensity: 0 });
     const folha = poe(g, caixa(1.8, 2.1, 0.08), papel, 0, 2.2, 0);
@@ -192,7 +193,7 @@ export function criarMundo(tela, aoProjetar) {
       ms.forEach(m => m.setMatrixAt(k, o.matrix)); k++;
     }
   };
-  const livre = (x, z, d) => d > 3 && (d > 8.5 || !naFrente(x, z)) && Math.hypot(x + 37, z + 6) > 12 && Math.hypot(x - MESA.x, z - MESA.z) > 8.5 && Math.hypot(x - ESTACOES[1].x, z - ESTACOES[1].z + 3) > 6.5 && Math.hypot(x - ESTACOES[0].x, z - ESTACOES[0].z) > 6.5;
+  const livre = (x, z, d) => d > 3 && (d > 8.5 || !naFrente(x, z)) && Math.hypot(x + 37, z + 6) > 12 && Math.hypot(x - MESA.x, z - MESA.z) > 8.5 && Math.hypot((x - ESTACOES[1].x) * 0.7, z - ESTACOES[1].z + 4) > 8 && Math.hypot(x - ESTACOES[0].x, z - ESTACOES[0].z) > 6.5;
   espalhar(120, [[cil(0.14, 0.24, 1.5, 6).translate(0, 0.7, 0), T.madeira], [bola(0.95).scale(1.15, 0.8, 1).translate(0.2, 1.9, 0), T.oliva], [bola(0.68).translate(-0.65, 1.65, 0.3), T.olivaCl]], livre, [0.8, 1.45]);
   espalhar(46, [[cil(0.1, 0.16, 0.8, 6).translate(0, 0.3, 0), T.madeira], [new THREE.ConeGeometry(0.62, 3.8, 7).translate(0, 2.3, 0), T.cipreste]], livre, [0.8, 1.4]);
   espalhar(80, [[bola(0.5, 0).scale(1.3, 0.8, 1), T.pedraEsc]], (x, z, d) => d > 2.2 && Math.hypot(x - MESA.x, z - MESA.z) > 7, [0.4, 1.3]);
@@ -219,7 +220,7 @@ export function criarMundo(tela, aoProjetar) {
   })();
   const halo = tam => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilho, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); s.scale.setScalar(tam); return s; };
   function montarCasas(falas) {
-    falas.forEach((n, e) => {
+    falas.slice(0, 3).forEach((n, e) => {
       for (let k = 0; k <= n; k++) {
         if (e && !k) continue;
         const t = lerp(PARADAS[e], PARADAS[e + 1], k / n), p = naTrilha(t), fim = k === n;
@@ -274,7 +275,7 @@ export function criarMundo(tela, aoProjetar) {
 
   // ---------- alvo da animação ----------
   const alvo = { tipo: 'sala', etapa: 0, t: PARADAS[0], acesos: [], dia: 0, comp: false, lista: [], vez: [], donos: [] };
-  let frente = PARADAS[0], visao = false, giro = 0, inclina = 0, zoom = 1, arrasto = null, larg = 1, alt = 1, tempo = 0, noite = 0;
+  let frente = PARADAS[0], longe = PARADAS[0], visao = false, giro = 0, inclina = 0, zoom = 1, arrasto = null, larg = 1, alt = 1, tempo = 0, noite = 0;
   const olhar = naTrilha(0.03), cam = { dist: 24, inc: 0.6, y: 0, x: 0 };
 
   function medir() {
@@ -297,11 +298,11 @@ export function criarMundo(tela, aoProjetar) {
     const { tipo, etapa, donos } = alvo, n = alvo.lista.length;
     if (tipo === 'ramos') {
       const r = donos.findIndex((d, k) => d.includes(id) && !alvo.acesos.includes(k)), q = r < 0 ? donos.findIndex(d => d.includes(id)) : r;
-      if (q >= 0) { const j = donos[q].indexOf(id); return PERGAMINHOS[q].clone().add(V((j - (donos[q].length - 1) / 2) * 2.1, 0, 2.6)); }
+      if (q >= 0) { const j = donos[q].indexOf(id); return PERGAMINHOS[q].clone().add(V((j - (donos[q].length - 1) / 2) * 1.5, 0, 2.7 + 0.8 * (j % 2))); }
     }
     // Fila em zigue-zague, para o peão da frente nunca tampar o de trás.
     if (tipo === 'sala') return naTrilha(0.085 + i * 1.95 / COMP, i % 2 ? 0.9 : -0.9);
-    if (tipo === 'ler') return naTrilha(frente - (i * 1.95) / COMP, i % 2 ? 0.9 : -0.9);
+    if (tipo === 'ler') return naTrilha(frente + ((etapa === 3 ? 1 : -1) * i * 1.95) / COMP, i % 2 ? 0.9 : -0.9);
     if (etapa === 2) {
       const a = Math.PI * (1.08 - (1.16 * (i + 0.5)) / n), raio = n > 5 ? 3.5 : 2.9;
       return V(MESA.x + Math.cos(a) * raio * 1.2, 0, MESA.z + Math.sin(a) * raio * 0.85);
@@ -314,7 +315,9 @@ export function criarMundo(tela, aoProjetar) {
   function quadro(dt, desenhar = true) {
     const k = r => 1 - Math.exp(-dt * r);
     tempo += dt;
-    frente += clamp(alvo.t - frente, -dt * 0.075, dt * 0.075);
+    const ritmo = alvo.etapa === 3 ? 0.13 : 0.075; // na volta eles correm
+    frente += clamp(alvo.t - frente, -dt * ritmo, dt * ritmo);
+    longe = alvo.etapa < 3 ? frente : 1; // na volta, o caminho já está todo aceso
     const fim = alvo.tipo === 'fim', d = DIAS[alvo.dia];
     ceuU.alto.value.lerp(d.alto, k(0.5)); ceuU.baixo.value.lerp(d.baixo, k(0.5)); cena.fog.color.copy(ceuU.baixo.value);
     sol.color.lerp(d.sol, k(0.5)); sol.intensity = lerp(sol.intensity, d.fs, k(0.5));
@@ -324,11 +327,11 @@ export function criarMundo(tela, aoProjetar) {
     T.nuvem.opacity = 0.9 - noite * 0.65; janela.emissiveIntensity = noite * 1.6;
     luzMesa.intensity = lerp(luzMesa.intensity, noite > 0.5 ? (alvo.etapa === 2 ? 46 : 12) * (1 + 0.05 * Math.sin(tempo * 7)) : 0, k(1));
 
-    for (const c of casas) { c.luz = lerp(c.luz, c.t <= frente + 0.004 ? 1 : 0, k(3)); c.mat.emissiveIntensity = c.luz * (0.45 + noite * 0.3); }
-    for (const p of postes) { p.luz = lerp(p.luz, p.t <= frente + 0.004 ? 1 : 0, k(3)); p.vidro.emissiveIntensity = p.luz * 1.7; p.h.material.opacity = p.luz * (0.28 + noite * 0.5); }
+    for (const c of casas) { c.luz = lerp(c.luz, c.t <= longe + 0.004 ? 1 : 0, k(3)); c.mat.emissiveIntensity = c.luz * (0.45 + noite * 0.3); }
+    for (const p of postes) { p.luz = lerp(p.luz, p.t <= longe + 0.004 ? 1 : 0, k(3)); p.vidro.emissiveIntensity = p.luz * 1.7; p.h.material.opacity = p.luz * (0.28 + noite * 0.5); }
     pergaminhos.forEach((p, i) => {
       const on = fim || alvo.etapa > 1 || (alvo.etapa === 1 && (alvo.tipo === 'conversar' || (alvo.tipo === 'ramos' && alvo.acesos.includes(i))));
-      p.luz = lerp(p.luz, on ? 1 : 0, k(1.8)); p.papel.emissiveIntensity = p.luz * 0.75; p.raio.material.uniforms.f.value = p.luz * (0.9 + 0.1 * Math.sin(tempo * 2 + i));
+      p.luz = lerp(p.luz, on ? 1 : 0, k(1.8)); p.papel.emissiveIntensity = p.luz * 0.75; p.raio.material.uniforms.f.value = p.luz * (0.72 + 0.1 * Math.sin(tempo * 2 + i));
     });
     if (!calmo) {
       for (const o of ovelhas) o.g.position.y = o.y + Math.max(0, Math.sin(tempo * 1.1 + o.f) - 0.93) * 4;
@@ -349,11 +352,11 @@ export function criarMundo(tela, aoProjetar) {
       p.g.position.set(p.pos.x, p.pos.y + 0.1 + pulo, p.pos.z);
       p.tam = lerp(p.tam, vez ? 1.28 : 1, k(4)); p.g.scale.setScalar(p.tam * (visao || fim ? 1.45 : 1));
       p.placa.quaternion.copy(camera.quaternion); p.placa.rotation.z += anda && !calmo ? Math.sin(p.passo) * 0.07 : 0;
-      p.h.material.opacity = lerp(p.h.material.opacity, vez ? 0.95 : fim ? 0.7 : 0, k(4));
+      p.h.material.opacity = lerp(p.h.material.opacity, vez ? 0.95 : fim ? 0.55 : 0, k(4));
     });
 
     // companheiro
-    const lado = naTrilha(Math.min(1, frente + 2.6 / COMP)), c = alvo.tipo === 'ler' ? lado : alvo.etapa === 2 ? MESA.clone().add(V(0, 0, -2)) : ESTACOES[alvo.etapa].clone().add(V(Math.min(alvo.lista.length, 5) * 1.2 + 1.5, 0, 0.6));
+    const lado = alvo.etapa === 3 ? naTrilha(frente, 0).add(V(0, 0, 2.6)) : naTrilha(Math.min(1, frente + 2.6 / COMP)), c = alvo.tipo === 'ler' ? lado : alvo.etapa === 2 ? MESA.clone().add(V(0, 0, -2)) : ESTACOES[alvo.etapa].clone().add(alvo.etapa === 3 ? V(0, 0.6, -1.8) : V(Math.min(alvo.lista.length, 5) * 1.2 + 1.5, 0, 0.6));
     companheiro.position.lerp(V(c.x, c.y + 2 + Math.sin(tempo * 1.4) * 0.16, c.z), k(1.6));
     const op = alvo.comp ? 1 : 0; nucleoC.material.opacity = lerp(nucleoC.material.opacity, op, k(1.4)); auraC.material.opacity = nucleoC.material.opacity * (0.6 + noite * 0.3); luzC.intensity = nucleoC.material.opacity * (4 + noite * 14);
 
@@ -362,10 +365,10 @@ export function criarMundo(tela, aoProjetar) {
     let foco, dist, inc;
     if (geral) { foco = V(1, 0, -3); dist = 76; inc = 0.62; }
     else if (alvo.tipo === 'sala') { foco = naTrilha(0.13); dist = 25; inc = 0.4; }
-    else if (alvo.tipo === 'ler') { foco = naTrilha(frente + 0.02 - Math.min(5, alvo.lista.length) * 0.75 / COMP).add(V(0, 1.1, 0)); dist = 21; inc = 0.46; }
-    else if (alvo.etapa === 1) { foco = ESTACOES[1].clone().add(V(0.2, 1, -2.4)); dist = 21; inc = 0.42; }
+    else if (alvo.tipo === 'ler') { foco = naTrilha(frente + (alvo.etapa === 3 ? -1 : 1) * (0.02 - Math.min(6, alvo.lista.length) * 0.75 / COMP)).add(V(0, 1.1, 0)); dist = 21; inc = 0.46; }
+    else if (alvo.etapa === 1) { foco = ESTACOES[1].clone().add(V(0.9 + (alvo.tipo === 'ramos' ? (alvo.acesos.length - 2.5) * 0.7 : 0), 1, -3)); dist = 27; inc = 0.4; }
     else if (alvo.etapa === 2) { foco = MESA.clone().add(V(0, 1, 0)); dist = 18; inc = 0.5; }
-    else { foco = ESTACOES[0].clone().add(V(0.3, 0.6, -1)); dist = 19; inc = 0.5; }
+    else { foco = ESTACOES[alvo.etapa].clone().add(V(0.3, 0.6, -1)); dist = 19; inc = 0.5; }
     olhar.lerp(foco, k(1.3)); cam.dist = lerp(cam.dist, dist * (emPe ? 1.45 : 1) * zoom, k(1.2)); cam.inc = lerp(cam.inc, inc, k(1.2));
     cam.x = lerp(cam.x, alvo.tipo === 'sala' && !emPe ? 0.19 : 0, k(1.5)); cam.y = lerp(cam.y, alvo.tipo === 'sala' ? (emPe ? 0.2 : 0) : 0.13, k(1.5));
     const g = giro + (calmo ? 0 : Math.sin(tempo * 0.12) * 0.05), n = clamp(cam.inc + inclina, 0.16, 1.3);
@@ -380,7 +383,7 @@ export function criarMundo(tela, aoProjetar) {
     const projetar = p => { const v = p.clone().project(camera); return { x: (v.x * 0.5 + 0.5) * larg, y: (-v.y * 0.5 + 0.5) * alt, visivel: v.z < 1 }; };
     aoProjetar({
       peoes: [...peoes].map(([id, p]) => { const b = p.g.position.clone(), s = p.g.scale.x; return [id, projetar(b.clone().add(V(0, 0.9 * s, 0.4))), projetar(b.add(V(0, 3.5 * s, 0)))]; }),
-      estacoes: ESTACOES.map((p, i) => projetar(p.clone().add(V(i === 2 ? 3 : 0, [5, 6.6, 6.4][i], i === 1 ? -5 : -4)))),
+      estacoes: ESTACOES.map((p, i) => projetar(p.clone().add(V(i === 2 ? 3 : 0, [5, 6.6, 6.4, 8][i], [-4, -7, -4, -6][i])))),
       pergaminhos: PERGAMINHOS.map(p => projetar(p.clone().add(V(0, 4.5, 0)))), geral,
     });
   }
@@ -399,7 +402,7 @@ export function criarMundo(tela, aoProjetar) {
       Object.assign(alvo, novo);
       const { tipo, etapa, progresso } = alvo;
       alvo.t = tipo === 'sala' ? PARADAS[0] : tipo === 'ler' ? lerp(PARADAS[etapa], PARADAS[etapa + 1], progresso) : PARADAS[etapa + 1];
-      alvo.dia = tipo === 'fim' ? 3 : etapa;
+      alvo.dia = tipo === 'fim' ? 3 : Math.min(etapa, 3);
       for (const [id, p] of peoes) if (!alvo.lista.some(x => x.id === id)) { cena.remove(p.g); p.tex.dispose(); peoes.delete(id); }
       alvo.lista.forEach((x, i) => {
         const img = alvo.imagens[x.id], p = peoes.get(x.id);

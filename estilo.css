@@ -37,15 +37,15 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 .codigo { font: 400 1.9em/1.1 'Young Serif', serif; letter-spacing: .08em; }
 .lista { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4em 1.2em; }
 .lista li { display: flex; align-items: center; gap: .5em; }
-.frases { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap: .4em 1.6em; }
-.frases li { font: 400 1.12em/1.3 'Young Serif', serif; overflow-wrap: anywhere; }
+.frases { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(19em, 1fr)); gap: .4em 1.6em; }
+.frases li { font: 400 1.02em/1.3 'Young Serif', serif; overflow-wrap: anywhere; }
 .frases.muitas { font-size: .78em; }
-.textos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6em; }
-.textos li { color: var(--nevoa); }
-.textos li.on { color: var(--linho); }
-.textos b { font-weight: 650; }
-.textos li.on b { color: var(--lampada); }
-.textos p { font-size: .95em; line-height: 1.35; }
+.trilha { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: .6em; font-size: .8em; }
+.trilha li { display: grid; padding-top: .4em; border-top: 4px solid rgba(246,236,217,.25); color: var(--nevoa); line-height: 1.3; }
+.trilha li.agora { border-color: var(--linho); color: var(--linho); }
+.trilha li.on { border-color: var(--brasa); color: var(--linho); }
+.trilha li.on span { color: var(--lampada); }
+.frases b { font-family: 'Atkinson', sans-serif; font-size: .85em; font-weight: 700; color: var(--lampada); }
 .suave { color: var(--nevoa); }
 #controles { position: fixed; right: calc(max(3vw, 50vw - 750px) + 14px); bottom: calc(clamp(16px, 2.6vh, 32px) + 12px); display: flex; gap: 8px; font-size: .95rem; }
 #controles button { padding: .5em 1em; opacity: .75; }
@@ -57,7 +57,7 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 .rotulo.balao { padding: .4em .9em; border-radius: 14px 14px 14px 3px; background: #fff; color: #2a1c30; font-size: clamp(1rem, 1.3vw, 1.55rem); font-weight: 700; z-index: 2; }
 @media (orientation: portrait) {
   .entrada-sala { width: auto; right: 0; top: auto; padding: 24px; }
-  .textos { grid-template-columns: 1fr; gap: .6em; }
+  .trilha { grid-template-columns: repeat(3, 1fr); }
   .caixa { max-height: 60vh; }
   .fala { align-items: flex-start; }
 }
@@ -92,9 +92,9 @@ button.leve { background: none; color: var(--linho); box-shadow: inset 0 0 0 1.5
 .reacoes button { padding: .8em .3em; font-size: 1rem; }
 
 /* ---------- celulares simulados (modo de teste) ---------- */
-#celulares { position: fixed; right: 20px; top: 20px; display: flex; gap: 12px; }
+#celulares { position: fixed; right: 20px; top: 20px; max-width: calc(100vw - 40px); overflow-x: auto; padding: 3px; display: flex; gap: 12px; }
 #celulares.some { visibility: hidden; }
 #celulares.some + #esconder { top: 20px; }
-#celulares div { width: 164px; height: 303px; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 3px #0c1028, 0 10px 40px rgba(12,16,40,.6); }
+#celulares div { flex: none; width: 164px; height: 303px; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 3px #0c1028, 0 10px 40px rgba(12,16,40,.6); }
 #celulares iframe { width: 364px; height: 673px; border: 0; transform: scale(.45); transform-origin: 0 0; }
 #esconder { position: fixed; right: 20px; top: 334px; font-size: 1rem; background: rgba(21,25,63,.85); padding: .5em 1em; }

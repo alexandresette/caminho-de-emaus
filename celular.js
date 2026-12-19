@@ -1,6 +1,6 @@
 // Celular: mostra só o que esta pessoa precisa fazer agora.
 import { ESTUDO } from './estudo.js';
-import { abrirSala, falaDe, leitorDe, passoDe } from './sala.js';
+import { abrirSala, falaDe, leitorDe, nomeVoz, passoDe } from './sala.js';
 import { h, ponto } from './dom.js';
 import { reduzir, viajante } from './rosto.js';
 
@@ -31,7 +31,7 @@ function pedirCodigo() {
 const telas = {
   esperando: () => [h('h2', 'Procurando o mapa'), h('p', 'Deixe a tela do mapa aberta no computador. Se ela já estiver aberta, confira o código da sala.')],
   entrar: () => {
-    const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true, value: ['', 'Ana', 'Bruno', 'Carla'][teste] || '' });
+    const nome = h('input', { type: 'text', maxLength: 18, autocomplete: 'given-name', required: true, value: ['', 'Ana', 'Bruno', 'Carla', 'Davi', 'Edu', 'Fê'][teste] || '' });
     const lider = h('input', { type: 'checkbox', checked: teste === 1 && !s.lider });
     const aviso = h('p.erro', { role: 'alert', hidden: true }, 'Não consegui abrir essa imagem. Tente outra foto.');
     const previa = h('img.previa', { src: foto, alt: 'Sua foto no mapa' });
@@ -53,15 +53,16 @@ const telas = {
   ler: (eu, e) => {
     const [voz, texto] = falaDe(s), leitor = leitorDe(s);
     if (leitor?.id === id) return [
-      h('p.voz', ponto(eu.cor), e.vozes.length > 1 ? `Sua vez: ${voz}` : 'Sua vez, em voz alta'),
+      h('p.voz', ponto(eu.cor), voz === 'Todos' ? 'Puxe a leitura, todos juntos' : `Sua vez: ${voz}`),
       h('blockquote', texto), botao('Terminei de ler', () => ({ tipo: 'li' })),
     ];
+    if (voz === 'Todos') return [h('p.voz', 'Todos juntos, em voz alta'), h('blockquote', texto)];
     const minhas = e.vozes.filter(v => s.papeis[v] === id);
     const proxima = e.falas[s.fala + 1];
     return [
       h('h2', `${leitor?.nome} está lendo`),
       h('p', proxima && s.papeis[proxima[0]] === id ? 'Prepare-se, a próxima fala é sua.'
-        : minhas.length && e.vozes.length > 1 ? `Você lê ${minhas.join(' e ').replace('Narrador', 'o narrador')}. O celular avisa na sua vez.`
+        : minhas.length ? `Você lê ${minhas.map(nomeVoz).join(' e ')}. O celular avisa na sua vez.`
         : 'Acompanhe na tela do mapa.'),
     ];
   },
@@ -70,12 +71,17 @@ const telas = {
     const campo = h('textarea', { maxLength: 120, required: true });
     return [h('form.carta', { onsubmit: ev => { ev.preventDefault(); mandar({ tipo: 'responder', texto: campo.value }); } },
       h('h2', e.responder.pergunta), h('label', `${e.responder.inicio}...`, campo),
-      h('p.suave', 'Aparece na tela sem o seu nome.'), h('button.acao', 'Mandar para a tela'))];
+      h('p.suave', e.responder.comNome ? 'Aparece na tela com o seu nome, para o grupo orar por você.' : 'Aparece na tela sem o seu nome.'), h('button.acao', 'Mandar para a tela'))];
   },
   ramos: (eu, e) => {
-    const r = s.donos.findIndex((d, i) => d.includes(id) && !s.acesos.includes(i));
-    if (r < 0) return [h('h2', 'Seu pergaminho está aceso'), h('p', 'Ouça os outros textos.')];
-    const [ref, texto] = e.ramos.textos[r];
+    const r = s.acesos.length;
+    if (!s.donos[r].includes(id)) {
+      const meu = s.donos.findIndex((d, i) => i > r && d.includes(id));
+      const lendo = s.donos[r].map(x => s.pessoas.find(p => p.id === x)?.nome);
+      return [h('h2', `${lendo.join(' e ')} ${lendo.length > 1 ? 'estão' : 'está'} lendo ${e.ramos[r][0]}`),
+        h('p', meu < 0 ? 'Ouça e guarde o texto que mais mexer com você.' : meu === r + 1 ? `Prepare-se, o próximo é o seu: ${e.ramos[meu][0]}.` : `Você lê ${e.ramos[meu][0]}. O celular avisa na sua vez.`)];
+    }
+    const [ref, texto] = e.ramos[r];
     const junto = s.donos[r].filter(x => x !== id).map(x => s.pessoas.find(p => p.id === x)?.nome);
     return [h('p.voz', ref), h('blockquote', texto),
       junto.length > 0 && h('p.suave', `Leia junto com ${junto.join(' e ')}.`),
@@ -85,13 +91,21 @@ const telas = {
   fim: () => [h('h2', ESTUDO.fim.frase), h('p', ESTUDO.fim.convite)],
 };
 
+// Só quem conduz vê o tempo, para ninguém conversar olhando para um cronômetro.
+function marcarTempo() {
+  const el = document.getElementById('relogio'); if (!el || !s) return;
+  const min = Math.max(0, Math.floor((Date.now() - s.desde) / 60000)), alvo = ESTUDO.etapas[passoDe(s).etapa].minutos;
+  el.textContent = `Conversa há ${min} min. Sugestão: ${alvo} min.`;
+}
+setInterval(marcarTempo, 5000);
+
 function desenhar() {
   const eu = s?.pessoas.find(p => p.id === id);
   const passo = s && passoDe(s), tipo = !s ? 'esperando' : !eu ? 'entrar' : passo.tipo;
   // Só redesenha quando muda algo para esta pessoa, para não apagar o que ela está digitando.
   const nova = JSON.stringify([tipo, s?.passo, s?.fala, s?.lider, eu, tipo === 'ramos' && [s.acesos, s.donos], s?.responderam.includes(id), tipo === 'sala' && s.pessoas.length, erro]);
   if (nova === tela) return;
-  const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && s.donos.some((d, i) => d.includes(id) && !s.acesos.includes(i)));
+  const minhaVez = (tipo === 'ler' && leitorDe(s)?.id === id) || (tipo === 'ramos' && s.donos[s.acesos.length]?.includes(id));
   if (minhaVez && tela) navigator.vibrate?.(80);
   tela = nova;
   document.body.dataset.etapa = passo?.etapa || 0;
@@ -104,7 +118,9 @@ function desenhar() {
   const controles = lidera && (tipo === 'sala'
     ? botao('Começar a caminhada', () => ({ tipo: 'comecar' }))
     : h('div.lider', botao('Voltar', () => ({ tipo: 'voltar' }), '.leve'), tipo !== 'fim' && botao(tipo === 'ler' ? 'Pular esta fala' : 'Avançar o grupo', () => ({ tipo: 'avancar' }), '.leve')));
-  app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), reacoes || '', controles || '');
+  const relogio = lidera && tipo === 'conversar' && h('p.suave', { id: 'relogio' });
+  app.replaceChildren(h('div.meio', telas[tipo](eu, passo && ESTUDO.etapas[passo.etapa]).filter(Boolean), erro && h('p.erro', { role: 'alert' }, erro)), reacoes || '', relogio || '', controles || '');
+  marcarTempo();
 }
 
 // Mantém a tela acesa durante o encontro, quando o navegador deixa.

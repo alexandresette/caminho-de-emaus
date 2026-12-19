@@ -1,6 +1,6 @@
 # O caminho de Emaús
 
-Jogo de leitura bíblica em grupo. O computador (ou a TV) mostra um mapa 3D ilustrado da estrada de Jerusalém a Emaús. Cada pessoa entra pelo celular com a própria foto, vira um peão no mapa, lê a sua parte em voz alta, e o grupo caminha junto. É um piloto de 15 minutos, para 3 a 6 pessoas.
+Jogo de leitura bíblica em grupo. O computador (ou a TV) mostra um mapa 3D ilustrado da estrada de Jerusalém a Emaús. Cada pessoa entra pelo celular com a própria foto, vira um peão no mapa, lê a sua parte em voz alta, e o grupo caminha junto. Piloto de 30 minutos, pensado para 6 pessoas (funciona de 1 a 12).
 
 Mapa: https://alexandresette.github.io/caminho-de-emaus/
 
@@ -11,9 +11,21 @@ Mapa: https://alexandresette.github.io/caminho-de-emaus/
 3. Toque em "Começar a caminhada". As setas do teclado também avançam e voltam.
 4. No fim, use "Encerrar e apagar a sala". Nomes, fotos e respostas são apagados.
 
+## Roteiro de 30 minutos
+
+| Etapa | Texto | O que acontece | Tempo |
+|---|---|---|---|
+| Entrada | | Nome, foto e quem conduz | 2 min |
+| A estrada | Lucas 24:13-24 | Leitura em 4 vozes, "Eu esperava que..." e conversa | 9 min |
+| As Escrituras | Lucas 24:25-27 | Leitura em 2 vozes, seis pergaminhos e conversa | 8 min |
+| A mesa | Lucas 24:28-32 | Leitura em 2 vozes e conversa sem celular | 6 min |
+| A volta | Lucas 24:33-36 | Leitura, "Esta semana eu vou..." e oração | 5 min |
+
+Com 6 pessoas, cada uma lê pelo menos uma voz da história e um pergaminho. Quem conduz vê no próprio celular há quanto tempo dura a conversa.
+
 ## Modo de teste
 
-Enquanto `config.js` estiver sem a URL do Firebase, o mapa e os celulares só conversam dentro do mesmo navegador. O botão "Abrir um celular" simula até três pessoas na própria tela.
+Enquanto `config.js` estiver sem a URL do Firebase, o mapa e os celulares só conversam dentro do mesmo navegador. O botão "Abrir um celular" simula até seis pessoas na própria tela.
 
 ## Ligar os celulares (Firebase)
 
@@ -41,6 +53,6 @@ Sem build e sem servidor. Para rodar local: `python3 -m http.server` e abra http
 
 ## Créditos
 
-Texto bíblico: Biblica® Open Nova Bíblia Viva™, © 2007, 2010 Biblica, Inc., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Adaptação: nos diálogos, as falas foram separadas por voz e expressões como "disse ele" foram retiradas; Gênesis 3:15 e Isaías 53:5 aparecem em parte.
+Texto bíblico: Biblica® Open Nova Bíblia Viva™, © 2007, 2010 Biblica, Inc., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Adaptação: nos diálogos, as falas foram separadas por voz e expressões como "disse ele" foram retiradas; em Lucas 24:19-24, a fala dos dois foi dividida entre Cléopas e o companheiro; os textos do Antigo Testamento aparecem em parte.
 
 Bibliotecas: [Three.js](https://threejs.org) (MIT) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Fontes: Young Serif e Atkinson Hyperlegible Next (SIL OFL).

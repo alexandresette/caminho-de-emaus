@@ -1,6 +1,6 @@
 // Tela grande: guarda o estado da sala, desenha o mapa e mostra o texto do momento.
 import { ESTUDO } from './estudo.js';
-import { abrirSala, aplicar, estadoInicial, falaDe, leitorDe, MODO_TESTE, novoCodigo, passoDe } from './sala.js';
+import { abrirSala, aplicar, estadoInicial, falaDe, leitorDe, MODO_TESTE, nomeVoz, novoCodigo, passoDe } from './sala.js';
 import { criarMundo } from './mundo3d.js';
 import { viajante } from './rosto.js';
 import { h, ponto } from './dom.js';
@@ -42,7 +42,7 @@ try {
   mapa = criarMundo($('ceu'), pos => {
     const { tipo, etapa } = passoDe(s);
     pos.estacoes.forEach((p, i) => rotulo('e' + i, 'lugar', ESTUDO.etapas[i].nome, p, pos.geral || (i === etapa && tipo === 'ler')));
-    pos.pergaminhos.forEach((p, i) => rotulo('r' + i, 'ramo', ESTUDO.etapas[1].ramos.textos[i][0], p, !pos.geral && etapa === 1 && (tipo === 'ramos' || tipo === 'conversar')));
+    pos.pergaminhos.forEach((p, i) => rotulo('r' + i, 'ramo', ESTUDO.etapas[1].ramos[i][0], p, !pos.geral && etapa === 1 && (tipo === 'ramos' || tipo === 'conversar')));
     for (const [id, pe, cabeca] of pos.peoes) {
       rotulo('n' + id, 'nome', s.pessoas.find(x => x.id === id)?.nome || '', pe, true);
       const b = baloes[id];
@@ -84,8 +84,8 @@ const telas = {
   sala: () => [
     h('h1', ESTUDO.titulo),
     MODO_TESTE
-      ? h('div.entrada', h('div', h('p', 'Modo de teste: abra até três celulares aqui mesmo e coloque uma foto em cada um.'),
-          h('p', { style: 'margin-top:1em' }, h('button.leve', { disabled: simulados >= 3, onclick: simular }, 'Abrir um celular'))))
+      ? h('div.entrada', h('div', h('p', 'Modo de teste: abra até seis celulares aqui mesmo e coloque uma foto em cada um.'),
+          h('p', { style: 'margin-top:1em' }, h('button.leve', { disabled: simulados >= 6, onclick: simular }, 'Abrir um celular'))))
       : h('div.entrada', qr(), h('div', h('p', 'Aponte a câmera do celular para entrar.'), h('p.suave', 'Código da sala'), h('p.codigo', codigo))),
     s.pessoas.length ? h('ul.lista', s.pessoas.map(pessoa)) : h('p.suave', 'Ninguém entrou ainda.'),
     h('div', h('button', { disabled: !s.pessoas.length, onclick: () => agir({ tipo: 'comecar' }) }, 'Começar a caminhada')),
@@ -93,23 +93,24 @@ const telas = {
   ler: e => {
     const [voz, texto] = falaDe(s), p = leitorDe(s);
     return [h('div.fala', retrato(p), h('div',
-      h('p.quem', h('b', p?.nome), e.vozes.length > 1 ? ` lê ${voz === 'Narrador' ? 'o narrador' : voz}` : ' lê em voz alta', h('span.suave', e.ref)),
+      h('p.quem', h('b', p?.nome), voz === 'Todos' ? ' puxa, e todos leem juntos' : ` lê ${nomeVoz(voz)}`, h('span.suave', e.ref)),
       h('blockquote' + (texto.length > 190 ? '.longa' : ''), texto)))];
   },
   responder: e => [
     h('h2', e.responder.pergunta),
     h('p', `Complete no celular: “${e.responder.inicio}...”`),
-    h('p.suave', `${s.responderam.length} de ${s.pessoas.length} responderam. As frases aparecem aqui sem nome.`),
+    h('p.suave', `${s.responderam.length} de ${s.pessoas.length} responderam. ${e.responder.comNome ? 'As frases aparecem aqui com o nome de cada um.' : 'As frases aparecem aqui sem nome.'}`),
   ],
-  ramos: e => [
-    h('h2', e.ramos.pergunta),
-    h('ul.textos', e.ramos.textos.map(([ref, texto], i) => {
-      const on = s.acesos.includes(i);
-      return h('li' + (on ? '.on' : ''), h('b', ref), h('p', on ? texto : `${nomes(s.donos[i])} ${s.donos[i].length > 1 ? 'leem' : 'lê'}`));
-    })),
-  ],
-  conversar: (e, i) => [
-    i === 0 && s.respostas.length > 0 && h('ul.frases' + (s.respostas.length > 5 ? '.muitas' : ''), s.respostas.map(r => h('li', `${e.responder.inicio} ${r}`))),
+  ramos: e => {
+    const r = s.acesos.length, [ref, texto] = e.ramos[r], ids = s.donos[r], p = s.pessoas.find(x => x.id === ids[0]);
+    return [
+      h('div.fala', retrato(p), h('div',
+        h('p.quem', h('b', nomes(ids)), ids.length > 1 ? ' leem juntos' : ' lê em voz alta', h('span.suave', ref)),
+        h('blockquote' + (texto.length > 190 ? '.longa' : ''), texto))),
+      h('ul.trilha', e.ramos.map(([a, , eco], i) => h('li' + (i < r ? '.on' : i === r ? '.agora' : ''), h('b', a), h('span', i < r ? eco : i === r ? 'lendo' : nomes(s.donos[i])))))];
+  },
+  conversar: e => [
+    e.responder && s.respostas.length > 0 && h('ul.frases' + (s.respostas.length > 8 ? '.muitas' : ''), s.respostas.map(r => h('li', r.id && h('b', nomes([r.id]) + ' '), `${e.responder.inicio} ${r.texto}`))),
     h('h2', e.conversa),
     e.semTela && h('p', 'Celular virado para baixo. Esta parte é só conversa.'),
   ],
@@ -120,18 +121,29 @@ const telas = {
   ],
 };
 
+// Com seis celulares simulados não sobra mapa: nas leituras, fica só quem lê e mais um ouvinte.
+function arrumarSimulados(tipo, vez) {
+  let ouvintes = 0;
+  [...$('celulares').children].forEach((el, i) => {
+    const ativo = vez.includes(sessionStorage.getItem('id' + (i + 1)));
+    el.hidden = ['ler', 'ramos'].includes(tipo) ? !ativo && ouvintes++ > 0 : ['conversar', 'fim'].includes(tipo);
+  });
+}
+
 function desenhar() {
   const { tipo, etapa } = passoDe(s), e = ESTUDO.etapas[etapa];
   $('painel').replaceChildren(...telas[tipo](e, etapa).filter(Boolean));
   $('painel').className = tipo === 'sala' ? 'entrada-sala' : 'caixa';
   $('controles').hidden = tipo === 'sala';
   $('avancar').hidden = $('visao').hidden = tipo === 'fim';
+  const vez = tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' ? s.donos[s.acesos.length] || [] : [];
+  arrumarSimulados(tipo, vez);
   mapa?.atualizar({
     tipo, etapa, acesos: s.acesos, lista: s.pessoas, imagens, donos: s.donos,
-    // A luz entra na conversa quando Jesus se aproxima (v. 15) e some quando o reconhecem (v. 31).
-    comp: etapa === 0 ? tipo !== 'sala' && (tipo !== 'ler' || s.fala > 0) : etapa === 1 || (tipo === 'ler' && s.fala < 2),
+    // A luz some quando o reconhecem (v. 31) e volta quando ele aparece entre todos (v. 36).
+    comp: tipo === 'fim' || (tipo !== 'sala' && (tipo === 'ler' ? s.fala >= (e.luzDe ?? 0) && s.fala <= (e.luzAte ?? 99) : e.luzAte == null)),
     progresso: tipo === 'ler' ? s.fala / e.falas.length : 0,
-    vez: tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' ? s.donos.filter((_, i) => !s.acesos.includes(i)).flat() : [],
+    vez,
   });
 }
 

@@ -12,18 +12,20 @@ export const PASSOS = ESTUDO.etapas.flatMap((e, i) => [
 
 export const passoDe = s => (s.passo < 0 ? { etapa: 0, tipo: 'sala' } : PASSOS[s.passo]);
 export const falaDe = s => ESTUDO.etapas[passoDe(s).etapa].falas[s.fala];
-export const leitorDe = s => s.pessoas.find(p => p.id === s.papeis[falaDe(s)?.[0]]);
+export const leitorDe = s => s.pessoas.find(p => p.id === s.papeis[falaDe(s)?.[0] === 'Todos' ? 'Narrador' : falaDe(s)?.[0]]);
+export const nomeVoz = v => ({ Narrador: 'o narrador', Discípulos: 'os discípulos', Companheiro: 'o companheiro de Cléopas' })[v] || v;
 
 export const CORES = ['#ffd27a', '#8fd3e8', '#f59ac0', '#a8dc8c', '#c3a6ff', '#ff9d6b', '#f3efe2', '#6fe0c0'];
 
 export const estadoInicial = () => ({
-  passo: -1, fala: 0, pessoas: [], lider: null, proximo: 0,
+  passo: -1, fala: 0, desde: 0, pessoas: [], lider: null, proximo: 0,
   papeis: {}, respostas: [], responderam: [], donos: [], acesos: [],
 });
 
 function irPara(s, passo) {
   s.passo = Math.max(-1, Math.min(PASSOS.length - 1, passo));
   s.fala = 0;
+  s.desde = Date.now();
   const { etapa, tipo } = passoDe(s);
   const ids = s.pessoas.map(p => p.id);
   if (tipo === 'ler') {
@@ -32,8 +34,8 @@ function irPara(s, passo) {
   }
   if (tipo === 'responder') { s.respostas = []; s.responderam = []; }
   if (tipo === 'ramos') {
-    // Cada pessoa recebe um texto. Com menos de três pessoas, alguém lê mais de um.
-    const n = ESTUDO.etapas[etapa].ramos.textos.length;
+    // Cada pessoa recebe um texto. Se faltar gente, alguém lê mais de um; se sobrar, leem juntos.
+    const n = ESTUDO.etapas[etapa].ramos.length;
     s.donos = Array.from({ length: n }, (_, r) => {
       const donos = ids.filter((_, j) => j % n === r);
       return donos.length ? donos : [ids[r % ids.length]];
@@ -45,11 +47,13 @@ function irPara(s, passo) {
 function avancar(s) {
   const { etapa, tipo } = passoDe(s);
   if (tipo === 'ler' && s.fala < ESTUDO.etapas[etapa].falas.length - 1) s.fala++;
+  else if (tipo === 'ramos' && s.acesos.length < s.donos.length - 1) s.acesos.push(s.acesos.length);
   else irPara(s, s.passo + 1);
 }
 
 function voltar(s) {
   if (passoDe(s).tipo === 'ler' && s.fala > 0) s.fala--;
+  else if (passoDe(s).tipo === 'ramos' && s.acesos.length) s.acesos.pop();
   else if (s.passo > 0) irPara(s, s.passo - 1);
 }
 
@@ -79,10 +83,11 @@ export function aplicar(s, a, naTela = false) {
     const texto = String(a.texto || '').trim().slice(0, 120);
     if (tipo !== 'responder' || !eu || !texto || s.responderam.includes(a.id)) return;
     s.responderam.push(a.id);
-    s.respostas.splice(Math.floor(Math.random() * (s.respostas.length + 1)), 0, texto);
+    s.respostas.splice(Math.floor(Math.random() * (s.respostas.length + 1)), 0, ESTUDO.etapas[passoDe(s).etapa].responder.comNome ? { texto, id: a.id } : { texto });
     if (s.responderam.length >= s.pessoas.length) irPara(s, s.passo + 1);
   } else if (a.tipo === 'acender') {
-    if (tipo !== 'ramos' || !s.donos[a.ramo]?.includes(a.id) || s.acesos.includes(a.ramo)) return;
+    // Um pergaminho por vez, na ordem.
+    if (tipo !== 'ramos' || a.ramo !== s.acesos.length || !s.donos[a.ramo]?.includes(a.id)) return;
     s.acesos.push(a.ramo);
     if (s.acesos.length === s.donos.length) irPara(s, s.passo + 1);
   }
