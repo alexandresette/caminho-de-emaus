@@ -1,5 +1,8 @@
-// Sons gerados na hora com Web Audio: nenhum arquivo para baixar.
-let ctx, saida, ruido, ligado = true;
+// Efeitos gerados na hora com Web Audio e duas trilhas em loop: aventura (estrada) e intima (mesa e conversas).
+let ctx, saida, ruido, ligado = true, comMusica = true;
+const trilhas = {};
+const EMENDA = 5; // segundos em que o fim da trilha se mistura com o começo
+
 const fundo = {};
 const NOTAS = [293.66, 329.63, 392, 440, 493.88, 587.33, 659.25, 783.99, 880];
 
@@ -21,6 +24,33 @@ function camada(freq, q) {
   f.buffer = ruido; f.loop = true; b.type = 'bandpass'; b.frequency.value = freq; b.Q.value = q; g.gain.value = 0;
   f.connect(b).connect(g).connect(saida); f.start();
   return g.gain;
+}
+
+// Toca a trilha sem parar, sobrepondo o final de uma volta ao início da próxima.
+async function carregarTrilha(nome) {
+  const t = (trilhas[nome] = { ganho: ctx.createGain() });
+  t.ganho.gain.value = 0; t.ganho.connect(ctx.destination);
+  try {
+    const audio = await ctx.decodeAudioData(await (await fetch(`musica/${nome}.mp3`)).arrayBuffer());
+    const volta = quando => {
+      const f = ctx.createBufferSource(), g = ctx.createGain(), fim = quando + audio.duration;
+      f.buffer = audio; f.connect(g).connect(t.ganho);
+      g.gain.setValueAtTime(0, quando); g.gain.linearRampToValueAtTime(1, quando + EMENDA);
+      g.gain.setValueAtTime(1, fim - EMENDA); g.gain.linearRampToValueAtTime(0, fim);
+      f.start(quando);
+      f.onended = () => f.disconnect();
+      const proxima = fim - EMENDA;
+      setTimeout(() => volta(Math.max(proxima, ctx.currentTime)), Math.max(0, (proxima - ctx.currentTime - 1) * 1000));
+    };
+    volta(ctx.currentTime + 0.1);
+  } catch (e) { console.warn('Trilha indisponível:', nome, e); } // sem música o jogo segue
+}
+
+// Qual trilha e em que altura: baixa durante a leitura e a conversa, alta quando o grupo está jogando.
+function mixagem({ tipo, etapa, depoisDaCorrida }) {
+  const intima = etapa === 2 || depoisDaCorrida || ['conversar', 'responder', 'fim'].includes(tipo);
+  const altura = { sala: 0.5, ler: 0.13, ramos: 0.15, conversar: 0.13, responder: 0.3, clima: 0.32, pao: 0.42, corrida: 0.62, fim: 0.5 }[tipo] ?? 0.2;
+  return { aventura: intima ? 0 : altura, intima: intima ? altura : 0 };
 }
 
 const TOQUES = {
@@ -46,9 +76,11 @@ export const som = {
     o.frequency.value = 4300; pulso.type = 'square'; pulso.frequency.value = 13; m.gain.value = 0; g.gain.value = 0.5;
     pulso.connect(g).connect(m.gain); o.connect(m); fundo.grilos = ctx.createGain(); fundo.grilos.gain.value = 0;
     m.connect(fundo.grilos).connect(saida); o.start(); pulso.start();
+    carregarTrilha('aventura'); carregarTrilha('intima');
     if (som.ultima) som.cena(som.ultima);
   },
   alternar() { som.ligar(); ligado = !ligado; saida?.gain.setTargetAtTime(ligado ? 0.8 : 0, ctx.currentTime, 0.1); return ligado; },
+  alternarMusica() { som.ligar(); comMusica = !comMusica; if (som.ultima) som.cena(som.ultima); return comMusica; },
   toque(nome, n) { if (ctx && ligado) TOQUES[nome](n); },
   // Ambiente de cada momento, sempre baixo para não competir com quem lê.
   cena(c) {
@@ -56,6 +88,8 @@ export const som = {
     if (!ctx) return;
     const ceu = c.etapa === 0 && c.ceu ? c.ceu.map(x => Math.min(1, x / 3)) : [0, 0, 0, 0], noite = c.etapa >= 2;
     const ir = (g, v) => g.setTargetAtTime(v, ctx.currentTime, 1.5);
+    const mix = mixagem(c);
+    for (const [nome, t] of Object.entries(trilhas)) t.ganho.gain.setTargetAtTime(comMusica ? mix[nome] : 0, ctx.currentTime, 1.1);
     ir(fundo.vento, 0.02 + ceu[2] * 0.1); ir(fundo.chuva, ceu[3] * 0.05); ir(fundo.fogo, c.etapa === 2 ? 0.06 : 0); ir(fundo.grilos.gain, noite ? 0.006 : 0);
   },
 };

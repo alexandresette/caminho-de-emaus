@@ -176,13 +176,14 @@ function desenhar() {
   const { tipo, etapa } = passoDe(s), e = ESTUDO.etapas[etapa];
   $('painel').replaceChildren(...telas[codigo ? tipo : 'inicio'](e, etapa).filter(Boolean));
   $('painel').className = tipo === 'sala' ? 'entrada-sala' : 'caixa';
-  $('controles').hidden = tipo === 'sala';
-  $('avancar').hidden = $('visao').hidden = tipo === 'fim';
+  $('controles').hidden = !codigo;
+  $('voltar').hidden = tipo === 'sala';
+  $('avancar').hidden = $('visao').hidden = tipo === 'fim' || tipo === 'sala';
   document.body.dataset.jogo = tipo;
   const vez = tipo === 'ler' ? [leitorDe(s)?.id] : tipo === 'ramos' && !s.palpite ? s.donos[s.acesos.length] || [] : [];
   arrumarSimulados(tipo, vez);
   atualizarMapa(vez);
-  som.cena({ tipo, etapa, ceu: s.ceu });
+  som.cena({ tipo, etapa, ceu: s.ceu, depoisDaCorrida: etapa === 3 && s.fala >= e.pausa.apos && tipo !== 'corrida' });
 }
 
 // Onde o grupo está: em fila na estrada (t), parado numa estação ou correndo de volta.
@@ -247,7 +248,8 @@ function encerrar() {
   setTimeout(() => location.reload(), 600);
 }
 
-$('som').onclick = () => ($('som').textContent = som.alternar() ? 'Desligar som' : 'Ligar som');
+$('som').onclick = () => ($('som').textContent = som.alternar() ? 'Desligar efeitos' : 'Ligar efeitos');
+$('musica').onclick = () => ($('musica').textContent = som.alternarMusica() ? 'Desligar música' : 'Ligar música');
 $('avancar').onclick = () => agir({ tipo: 'avancar' });
 $('visao').onclick = () => ($('visao').textContent = mapa?.alternarVisao() ? 'Voltar ao grupo' : 'Ver o mapa todo');
 $('voltar').onclick = () => agir({ tipo: 'voltar' });

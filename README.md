@@ -41,7 +41,7 @@ Não há login: quem tem o código entra na sala. O código é sorteado a cada e
 | `sala.js` | Regras do encontro e sincronia |
 | `mapa.js` | Tela grande: textos, balões e controles |
 | `mundo3d.js` | O mundo em Three.js: estrada, cenário, peões, câmera |
-| `som.js` | Sons gerados na hora, sem arquivos |
+| `som.js`, `musica/` | Efeitos gerados na hora e duas trilhas em loop, que baixam sozinhas durante a leitura |
 | `rosto.js` | Redução da foto e desenhos sorteados |
 | `celular.js` | Tela de cada pessoa |
 
@@ -50,5 +50,7 @@ Sem build e sem servidor. Para rodar local: `python3 -m http.server` e abra http
 ## Créditos
 
 Texto bíblico: Biblica® Open Nova Bíblia Viva™, © 2007, 2010 Biblica, Inc., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Adaptação: nos diálogos, as falas foram separadas por voz e expressões como "disse ele" foram retiradas; em Lucas 24:19-24, a fala dos dois foi dividida entre Cléopas e o companheiro; os textos do Antigo Testamento aparecem em parte.
+
+Trilhas instrumentais originais, geradas com ElevenLabs Music.
 
 Bibliotecas: [Three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Fontes: Young Serif e Atkinson Hyperlegible Next (SIL OFL).
